@@ -1,0 +1,37 @@
+# Environment variables
+.env
+
+# Python virtual environment
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Recordings (large binary files)
+recordings/
+
+# Data files (generated at runtime)
+data/*.csv
+
+# Static uploads
+static/uploads/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+
+# Test artifacts
+*.png
+screenshots/
+
+
+# macOS AppleDouble
+._*
