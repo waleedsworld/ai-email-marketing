@@ -1,0 +1,145 @@
+<aside class="w-64 border-r border-zinc-200/80 bg-shell flex-shrink-0 flex flex-col justify-between h-screen">
+    <div class="p-6">
+        <!-- Logo -->
+        <div class="flex items-center gap-2 mb-4 text-zinc-900">
+            <div class="w-7 h-7 bg-zinc-900 text-white flex items-center justify-center rounded-[6px] font-medium text-xs tracking-tighter shadow-sm">
+                N
+            </div>
+            <span class="font-medium tracking-tight text-sm">AI Based Email Marketing</span>
+        </div>
+
+        <!-- Business Switcher -->
+        {% if all_businesses and all_businesses|length > 0 %}
+        <div x-data="{ bizOpen: false }" class="mb-6 relative">
+            <button @click="bizOpen = !bizOpen" @click.away="bizOpen = false"
+                    class="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg border border-zinc-200/80 bg-white shadow-sm hover:shadow transition-all group">
+                {% if current_business %}
+                <div class="w-5 h-5 rounded bg-gradient-to-tr from-violet-500 to-indigo-500 flex items-center justify-center text-white text-[9px] font-bold flex-shrink-0">
+                    {{ current_business.name[:1]|upper if current_business.name else 'B' }}
+                </div>
+                <span class="text-zinc-900 font-medium truncate flex-1 text-left">{{ current_business.name }}</span>
+                {% else %}
+                <iconify-icon icon="solar:buildings-linear" width="14" class="text-zinc-400"></iconify-icon>
+                <span class="text-zinc-500 flex-1 text-left">Select Business</span>
+                {% endif %}
+                <iconify-icon icon="solar:alt-arrow-down-linear" width="12" class="text-zinc-400 transition-transform" :class="bizOpen ? 'rotate-180' : ''"></iconify-icon>
+            </button>
+
+            <div x-show="bizOpen" x-transition
+                 class="absolute top-full left-0 right-0 mt-1 bg-white border border-zinc-200 rounded-lg shadow-lg z-50 py-1 max-h-48 overflow-y-auto">
+                {% for biz in all_businesses %}
+                <form action="/businesses/switch/{{ biz.id }}" method="POST" class="contents">
+                    <button type="submit"
+                            class="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-zinc-50 transition-colors
+                                   {{ 'bg-zinc-50 font-medium' if current_business and current_business.id == biz.id else '' }}">
+                        <div class="w-4 h-4 rounded bg-gradient-to-tr from-violet-500 to-indigo-500 flex items-center justify-center text-white text-[8px] font-bold flex-shrink-0">
+                            {{ biz.name[:1]|upper if biz.name else 'B' }}
+                        </div>
+                        <span class="truncate text-zinc-700">{{ biz.name }}</span>
+                        {% if current_business and current_business.id == biz.id %}
+                        <iconify-icon icon="solar:check-circle-bold" width="14" class="text-emerald-500 ml-auto"></iconify-icon>
+                        {% endif %}
+                    </button>
+                </form>
+                {% endfor %}
+                <div class="border-t border-zinc-100 mt-1 pt-1">
+                    <a href="/businesses/new"
+                       class="flex items-center gap-2 px-3 py-2 text-xs text-violet-600 hover:bg-violet-50 transition-colors">
+                        <iconify-icon icon="solar:add-circle-linear" width="14"></iconify-icon>
+                        Add Business
+                    </a>
+                    <a href="/businesses"
+                       class="flex items-center gap-2 px-3 py-2 text-xs text-zinc-500 hover:bg-zinc-50 transition-colors">
+                        <iconify-icon icon="solar:buildings-linear" width="14"></iconify-icon>
+                        Manage All
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="mb-6">
+            <a href="/businesses/new"
+               class="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg border border-dashed border-zinc-300 text-zinc-500 hover:text-violet-600 hover:border-violet-300 hover:bg-violet-50/50 transition-all">
+                <iconify-icon icon="solar:add-circle-linear" width="14"></iconify-icon>
+                Add Your First Business
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Navigation -->
+        <nav class="space-y-1">
+            {% set nav_items = [
+                ('/', 'Dashboard', 'solar:widget-linear'),
+                ('/leads', 'Leads', 'solar:users-group-rounded-linear'),
+                ('/campaigns', 'Campaigns', 'solar:letter-linear'),
+                ('/drafts', 'Drafts', 'solar:document-text-linear'),
+                ('/outbox', 'Outbox', 'solar:inbox-out-linear'),
+                ('/templates', 'Templates', 'solar:copy-linear'),
+                ('/assets', 'Asset Library', 'solar:gallery-minimalistic-linear'),
+            ] %}
+
+            {% for href, label, icon in nav_items %}
+            <a href="{{ href }}"
+               class="flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors group
+                      {% if request.path == href or (href != '/' and request.path.startswith(href)) %}
+                      text-zinc-900 bg-white shadow-sm border border-zinc-200/80 font-medium
+                      {% else %}
+                      text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 font-normal
+                      {% endif %}">
+                <iconify-icon icon="{{ icon }}" width="18"
+                    class="{% if request.path == href or (href != '/' and request.path.startswith(href)) %}text-zinc-900{% else %}group-hover:text-zinc-900 transition-colors{% endif %}"></iconify-icon>
+                {{ label }}
+                {% if label == 'Drafts' and pending_drafts_count %}
+                <span class="ml-auto bg-amber-100 text-amber-700 text-[10px] font-medium px-1.5 py-0.5 rounded-full">{{ pending_drafts_count }}</span>
+                {% endif %}
+            </a>
+            {% endfor %}
+
+            <!-- Tools section -->
+            <div x-data="{ toolsOpen: {{ 'true' if request.path.startswith('/tools') else 'false' }} }" class="pt-2">
+                <button @click="toolsOpen = !toolsOpen"
+                        class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 rounded-lg transition-colors group font-normal w-full">
+                    <iconify-icon icon="solar:code-square-linear" width="18" class="group-hover:text-zinc-900 transition-colors"></iconify-icon>
+                    Tools
+                    <iconify-icon icon="solar:alt-arrow-down-linear" width="14" class="ml-auto transition-transform" :class="toolsOpen ? 'rotate-180' : ''"></iconify-icon>
+                </button>
+                <div x-show="toolsOpen" x-collapse class="ml-7 mt-1 space-y-1">
+                    {% set tool_items = [
+                        ('/tools/chat', 'AI Chat', 'solar:chat-round-linear'),
+                        ('/tools/jina', 'Jina Reader', 'solar:global-linear'),
+                        ('/tools/linkedin', 'LinkedIn', 'solar:user-id-linear'),
+                    ] %}
+                    {% for href, label, icon in tool_items %}
+                    <a href="{{ href }}"
+                       class="flex items-center gap-2.5 px-3 py-1.5 text-xs rounded-lg transition-colors
+                              {% if request.path == href %}text-zinc-900 bg-white shadow-sm border border-zinc-200/80 font-medium
+                              {% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 font-normal{% endif %}">
+                        <iconify-icon icon="{{ icon }}" width="14"></iconify-icon>
+                        {{ label }}
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <a href="/settings"
+               class="flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors group
+                      {% if request.path == '/settings' %}text-zinc-900 bg-white shadow-sm border border-zinc-200/80 font-medium
+                      {% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 font-normal{% endif %}">
+                <iconify-icon icon="solar:settings-linear" width="18"></iconify-icon>
+                Settings
+            </a>
+        </nav>
+    </div>
+
+    <div class="p-6 border-t border-zinc-200/80">
+        <div class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-600">
+            <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-zinc-300 to-zinc-100 border border-zinc-200 shadow-sm flex-shrink-0"></div>
+            <div class="flex flex-col">
+                <span class="text-xs font-medium text-zinc-900">
+                    {{ current_business.name if current_business else 'AI Based Email Marketing' }}
+                </span>
+                <span class="text-[10px] text-zinc-500">v2.0 &middot; AI-Powered</span>
+            </div>
+        </div>
+    </div>
+</aside>

@@ -1,0 +1,18 @@
+{
+    "mock_email": false,
+    "ai_features": true,
+    "ai_email_writing": true,
+    "ai_draft_review": true,
+    "ai_lead_scoring": true,
+    "ai_send_time_optimizer": false,
+    "auto_linkedin_scrape": false,
+    "auto_website_fetch": false,
+    "auto_enrich_on_view": false,
+    "send_throttle_seconds": 2,
+    "default_sender_name": "TechRealm",
+    "default_sender_email": "noreply@techrealm.online",
+    "ai_temperature": 0.7,
+    "ai_max_tokens": 2000,
+    "ai_system_prompt": "",
+    "ai_email_system_prompt": ""
+}

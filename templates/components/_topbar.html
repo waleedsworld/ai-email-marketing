@@ -1,0 +1,28 @@
+<div class="sticky top-0 z-30 bg-white/80 backdrop-blur-sm border-b border-zinc-100 px-4 md:px-8 py-3">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+        <!-- Breadcrumb -->
+        <div class="flex items-center gap-2 text-sm text-zinc-400">
+            <a href="/" class="hover:text-zinc-700 transition-colors">
+                <iconify-icon icon="solar:home-2-linear" width="16"></iconify-icon>
+            </a>
+            {% block breadcrumb %}{% endblock %}
+        </div>
+
+        <!-- Search -->
+        <div class="flex-1 max-w-md mx-4">
+            <div class="relative">
+                <iconify-icon icon="solar:magnifer-linear" width="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></iconify-icon>
+                <input type="text" x-ref="globalSearch" placeholder="Search... (Cmd+K)"
+                       hx-get="/partials/search" hx-trigger="keyup changed delay:300ms" hx-target="#search-results" name="q"
+                       class="w-full bg-shell text-zinc-900 text-sm border border-transparent rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:bg-white focus:border-zinc-300 focus:ring-4 focus:ring-zinc-100/50 transition-all font-normal placeholder:text-zinc-400">
+                <div id="search-results" class="absolute top-full left-0 right-0 mt-1 z-50"></div>
+            </div>
+        </div>
+
+        <!-- Quick Action -->
+        <div class="flex items-center gap-2">
+            {% block topbar_actions %}{% endblock %}
+        </div>
+    </div>
+</div>
+
