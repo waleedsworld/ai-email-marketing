@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+{% block title %}{{ lead.full_name or 'Lead' }} — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <a href="/leads" class="p-2 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors">
+                <iconify-icon icon="solar:arrow-left-linear" width="18"></iconify-icon>
+            </a>
+            <div>
+                <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">{{ lead.full_name or 'Unknown' }}</h1>
+                <p class="text-sm text-zinc-500 mt-0.5">{{ lead.position or '' }}{% if lead.org_name %} at {{ lead.org_name }}{% endif %}</p>
+            </div>
+            {% set score = lead.score|int %}
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium
+                {% if score >= 70 %}bg-emerald-50 text-emerald-700
+                {% elif score >= 40 %}bg-amber-50 text-amber-700
+                {% else %}bg-red-50 text-red-700{% endif %}">
+                Score: {{ score }}
+            </span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium
+                {% if lead.status == 'new' %}bg-blue-50 text-blue-700
+                {% elif lead.status == 'enriched' %}bg-violet-50 text-violet-700
+                {% elif lead.status == 'contacted' %}bg-amber-50 text-amber-700
+                {% elif lead.status == 'replied' %}bg-emerald-50 text-emerald-700
+                {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                {{ lead.status|title }}
+            </span>
+            {% if lead.enrichment_status == 'complete' %}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-violet-50 text-violet-600 text-[10px] rounded-full border border-violet-200">
+                <iconify-icon icon="solar:verified-check-linear" width="12"></iconify-icon>
+                Enriched
+            </span>
+            {% elif lead.enrichment_status == 'in_progress' %}
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-amber-50 text-amber-600 text-[10px] rounded-full border border-amber-200 animate-pulse">
+                <iconify-icon icon="solar:refresh-linear" width="12" class="animate-spin"></iconify-icon>
+                Enriching...
+            </span>
+            {% endif %}
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/leads/{{ lead.id }}/edit" class="px-4 py-2 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1.5">
+                <iconify-icon icon="solar:pen-linear" width="16"></iconify-icon>
+                Edit
+            </a>
+            <!-- Auto-Enrich All Button -->
+            <button type="button" onclick="runEnrich('auto-enrich', 'Full Enrichment')"
+                    class="px-4 py-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-medium rounded-lg hover:from-violet-700 hover:to-indigo-700 transition-all shadow-sm flex items-center gap-1.5">
+                <iconify-icon icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                Auto-Enrich All
+            </button>
+            <!-- Individual Enrichment dropdown -->
+            <div x-data="{ open: false }" class="relative">
+                <button @click="open = !open" class="px-3 py-2 bg-zinc-100 text-zinc-700 text-sm rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1">
+                    <iconify-icon icon="solar:alt-arrow-down-linear" width="14"></iconify-icon>
+                </button>
+                <div x-show="open" @click.outside="open = false" x-transition class="absolute right-0 mt-1 w-56 bg-white rounded-xl border border-zinc-200/80 shadow-lg py-1 z-20">
+                    <button type="button" onclick="runEnrich('enrich/linkedin', 'LinkedIn Scrape')"
+                            class="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                        <iconify-icon icon="solar:user-id-linear" width="16" class="text-blue-500"></iconify-icon>
+                        LinkedIn Profile
+                    </button>
+                    <button type="button" onclick="runEnrich('enrich/website', 'Website Fetch')"
+                            class="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                        <iconify-icon icon="solar:global-linear" width="16" class="text-emerald-500"></iconify-icon>
+                        Fetch Website
+                    </button>
+                    <button type="button" onclick="runEnrich('enrich/ai', 'AI Analysis')"
+                            class="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                        <iconify-icon icon="solar:magic-stick-linear" width="16" class="text-violet-500"></iconify-icon>
+                        AI Summary Only
+                    </button>
+                    <div class="border-t border-zinc-100 my-1"></div>
+                    <a href="/tools/chat?lead_id={{ lead.id }}" class="w-full text-left px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2">
+                        <iconify-icon icon="solar:chat-round-linear" width="16" class="text-amber-500"></iconify-icon>
+                        AI Chat (with context)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-zinc-200/80">
+        <nav class="flex gap-6">
+            {% for t, label, icon in [('overview', 'Overview', 'solar:info-circle-linear'), ('blocks', 'Blocks', 'solar:widget-linear'), ('activity', 'Activity', 'solar:history-linear'), ('emails', 'Emails', 'solar:inbox-out-linear')] %}
+            <a href="/leads/{{ lead.id }}?tab={{ t }}"
+               class="flex items-center gap-1.5 pb-3 text-sm border-b-2 transition-colors
+                      {% if tab == t %}border-zinc-900 text-zinc-900 font-medium{% else %}border-transparent text-zinc-500 hover:text-zinc-700{% endif %}">
+                <iconify-icon icon="{{ icon }}" width="16"></iconify-icon>
+                {{ label }}
+                {% if t == 'blocks' and blocks|length > 0 %}<span class="text-xs text-zinc-400">({{ blocks|length }})</span>{% endif %}
+            </a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    <!-- Tab Content -->
+    {% if tab == 'overview' %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Contact Info -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6 space-y-4">
+            <h2 class="text-sm font-medium text-zinc-900 border-b border-zinc-100 pb-3 flex items-center gap-2">
+                <iconify-icon icon="solar:user-linear" width="16" class="text-zinc-400"></iconify-icon>
+                Contact Information
+            </h2>
+            {% set fields = [('Email', lead.email, 'solar:letter-linear'), ('LinkedIn', lead.linkedin_url, 'solar:user-id-linear'), ('Location', [lead.city, lead.state, lead.country]|select|join(', '), 'solar:map-point-linear'), ('Position', lead.position, 'solar:case-linear'), ('Seniority', lead.seniority, 'solar:crown-linear')] %}
+            {% for label, value, icon in fields %}
+            <div class="flex items-start gap-3">
+                <iconify-icon icon="{{ icon }}" width="16" class="text-zinc-400 mt-0.5"></iconify-icon>
+                <div>
+                    <p class="text-xs text-zinc-400">{{ label }}</p>
+                    {% if value %}
+                    <p class="text-sm text-zinc-900">{{ value }}</p>
+                    {% else %}
+                    <p class="text-sm text-zinc-300">—</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Company Info -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6 space-y-4">
+            <h2 class="text-sm font-medium text-zinc-900 border-b border-zinc-100 pb-3 flex items-center gap-2">
+                <iconify-icon icon="solar:buildings-linear" width="16" class="text-zinc-400"></iconify-icon>
+                Company Information
+            </h2>
+            {% set org_fields = [('Company', lead.org_name, 'solar:buildings-linear'), ('Website', lead.org_website, 'solar:global-linear'), ('Industry', lead.org_industry, 'solar:tag-linear'), ('Size', lead.org_size, 'solar:users-group-rounded-linear'), ('Founded', lead.org_founded_year, 'solar:calendar-linear'), ('Location', [lead.org_city, lead.org_state, lead.org_country]|select|join(', '), 'solar:map-point-linear')] %}
+            {% for label, value, icon in org_fields %}
+            <div class="flex items-start gap-3">
+                <iconify-icon icon="{{ icon }}" width="16" class="text-zinc-400 mt-0.5"></iconify-icon>
+                <div>
+                    <p class="text-xs text-zinc-400">{{ label }}</p>
+                    {% if value %}
+                    <p class="text-sm text-zinc-900">{{ value }}</p>
+                    {% else %}
+                    <p class="text-sm text-zinc-300">—</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- AI Compose Email -->
+        <div class="lg:col-span-2 bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200/60 rounded-xl p-6" x-data="{ showCompose: false, composing: false, result: null }">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <iconify-icon icon="solar:magic-stick-linear" width="18" class="text-violet-600"></iconify-icon>
+                    <h3 class="text-sm font-semibold text-zinc-900">AI Email Composer</h3>
+                </div>
+                <button @click="showCompose = !showCompose"
+                        class="text-xs text-violet-600 hover:text-violet-700 font-medium">
+                    <span x-text="showCompose ? 'Hide' : 'Compose Email'"></span>
+                </button>
+            </div>
+            <div x-show="showCompose" x-transition class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Template (optional)</label>
+                        <select id="composeTemplate" class="w-full px-3 py-2 text-sm border border-violet-200 rounded-lg bg-white">
+                            <option value="">No template — AI writes from scratch</option>
+                            {% for tmpl in all_templates %}
+                            <option value="{{ tmpl.id }}">{{ tmpl.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Custom instructions</label>
+                        <input type="text" id="composePrompt" placeholder="e.g. Focus on their recent funding round"
+                               class="w-full px-3 py-2 text-sm border border-violet-200 rounded-lg bg-white">
+                    </div>
+                </div>
+                <button @click="composeEmail()" :disabled="composing"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50">
+                    <iconify-icon x-show="!composing" icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                    <iconify-icon x-show="composing" icon="solar:refresh-linear" width="16" class="animate-spin"></iconify-icon>
+                    <span x-text="composing ? 'Composing...' : 'Compose with AI'"></span>
+                </button>
+                <div x-show="result" class="bg-white border border-violet-200 rounded-lg p-4 mt-3">
+                    <p class="text-xs text-zinc-500 mb-1">Subject:</p>
+                    <p class="text-sm font-medium text-zinc-900 mb-3" x-text="result?.subject"></p>
+                    <p class="text-xs text-zinc-500 mb-1">Body:</p>
+                    <div class="text-sm text-zinc-700 whitespace-pre-wrap" x-text="result?.text_body || result?.html_body"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% elif tab == 'blocks' %}
+    <div class="space-y-4">
+        <!-- Add Block Form -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-5">
+            <form method="POST" action="/leads/{{ lead.id }}/blocks/add" class="space-y-3">
+                <div class="flex items-center gap-3">
+                    <select name="block_type" class="bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400">
+                        <option value="note">Note</option>
+                        <option value="ai_summary">AI Summary</option>
+                        <option value="link">Link</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                    <input type="text" name="title" placeholder="Block title..." class="flex-1 bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+                <textarea name="content" rows="3" placeholder="Block content..." class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none"></textarea>
+                <button type="submit" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm flex items-center gap-1.5">
+                    <iconify-icon icon="solar:add-circle-linear" width="16"></iconify-icon>
+                    Add Block
+                </button>
+            </form>
+        </div>
+
+        <!-- Blocks List with AI styling -->
+        {% for block in blocks %}
+        {% set ai_types = ['ai_summary', 'ai_company_summary', 'ai_pain_points', 'ai_approach', 'ai_hooks'] %}
+        <div class="rounded-xl border shadow-card p-5 group
+            {% if block.block_type in ai_types %}
+            bg-gradient-to-br from-violet-50/50 to-indigo-50/50 border-violet-200/60
+            {% elif block.block_type == 'linkedin_data' %}
+            bg-gradient-to-br from-blue-50/50 to-sky-50/50 border-blue-200/60
+            {% elif block.block_type == 'website_markdown' %}
+            bg-gradient-to-br from-emerald-50/50 to-teal-50/50 border-emerald-200/60
+            {% else %}
+            bg-white border-zinc-200/80
+            {% endif %}">
+            <div class="flex items-start justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    {% set block_icons = {
+                        'note': 'solar:document-text-linear',
+                        'ai_summary': 'solar:magic-stick-linear',
+                        'ai_company_summary': 'solar:buildings-linear',
+                        'ai_pain_points': 'solar:danger-triangle-linear',
+                        'ai_approach': 'solar:route-linear',
+                        'ai_hooks': 'solar:magnet-linear',
+                        'linkedin_data': 'solar:user-id-linear',
+                        'website_markdown': 'solar:global-linear',
+                        'link': 'solar:link-linear',
+                        'custom': 'solar:widget-linear'
+                    } %}
+                    {% set block_colors = {
+                        'ai_summary': 'text-violet-500',
+                        'ai_company_summary': 'text-violet-500',
+                        'ai_pain_points': 'text-red-500',
+                        'ai_approach': 'text-emerald-500',
+                        'ai_hooks': 'text-amber-500',
+                        'linkedin_data': 'text-blue-500',
+                        'website_markdown': 'text-emerald-500',
+                    } %}
+                    <iconify-icon icon="{{ block_icons.get(block.block_type, 'solar:document-text-linear') }}" width="16"
+                                  class="{{ block_colors.get(block.block_type, 'text-zinc-400') }}"></iconify-icon>
+                    <h3 class="text-sm font-medium text-zinc-900">{{ block.title or block.block_type|replace('_', ' ')|title }}</h3>
+                    <span class="text-[10px] px-1.5 py-0.5 rounded
+                        {% if block.block_type in ai_types %}bg-violet-100 text-violet-600
+                        {% elif block.block_type == 'linkedin_data' %}bg-blue-100 text-blue-600
+                        {% elif block.block_type == 'website_markdown' %}bg-emerald-100 text-emerald-600
+                        {% else %}bg-zinc-100 text-zinc-500{% endif %}">
+                        {{ block.block_type|replace('_', ' ') }}
+                    </span>
+                    {% if block.pinned == 'true' %}
+                    <iconify-icon icon="solar:pin-bold" width="12" class="text-amber-500"></iconify-icon>
+                    {% endif %}
+                </div>
+                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <form method="POST" action="/blocks/{{ block.id }}/pin" class="inline">
+                        <button type="submit" class="p-1 text-zinc-400 hover:text-amber-500 transition-colors" title="Pin">
+                            <iconify-icon icon="solar:pin-linear" width="14"></iconify-icon>
+                        </button>
+                    </form>
+                    <form method="POST" action="/blocks/{{ block.id }}/delete" class="inline">
+                        <button type="submit" class="p-1 text-zinc-400 hover:text-red-500 transition-colors" title="Delete">
+                            <iconify-icon icon="solar:trash-bin-minimalistic-linear" width="14"></iconify-icon>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="text-sm text-zinc-600 whitespace-pre-wrap break-words max-h-64 overflow-y-auto">{{ block.content[:2000] }}</div>
+            <div class="flex items-center gap-3 mt-3 text-[10px] text-zinc-400">
+                <span>{{ block.source_tool|replace('_', ' ')|title }}</span>
+                <span>{{ block.created_at[:16].replace('T', ' ') if block.created_at else '' }}</span>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-12">
+            <iconify-icon icon="solar:widget-linear" width="40" class="text-zinc-300"></iconify-icon>
+            <p class="text-sm text-zinc-400 mt-3">No blocks yet. Click <strong>Auto-Enrich All</strong> to generate AI insights.</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% elif tab == 'activity' %}
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6">
+        {% if events %}
+        <div class="space-y-3">
+            {% for event in events %}
+            <div class="flex items-start gap-3 py-2">
+                <div class="w-6 h-6 rounded-full bg-zinc-100 text-zinc-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <iconify-icon icon="solar:info-circle-linear" width="12"></iconify-icon>
+                </div>
+                <div>
+                    <p class="text-sm text-zinc-700">{{ event.event_type.replace('.', ' ').title() }}</p>
+                    <p class="text-xs text-zinc-400">{{ event.created_at[:19].replace('T', ' ') if event.created_at else '' }}</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="text-center py-12">
+            <iconify-icon icon="solar:history-linear" width="40" class="text-zinc-300"></iconify-icon>
+            <p class="text-sm text-zinc-400 mt-3">No activity recorded yet.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    {% elif tab == 'emails' %}
+    <div class="space-y-4">
+        <!-- Drafts -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6">
+            <h2 class="text-sm font-medium text-zinc-900 border-b border-zinc-100 pb-3 mb-4">Drafts</h2>
+            {% if lead_drafts %}
+            <div class="space-y-2">
+                {% for draft in lead_drafts %}
+                <div class="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-zinc-50">
+                    <div>
+                        <p class="text-sm text-zinc-900">{{ draft.subject or '(No subject)' }}</p>
+                        <p class="text-xs text-zinc-400">{{ draft.created_at[:16].replace('T', ' ') if draft.created_at else '' }}</p>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded
+                        {% if draft.status == 'pending' %}bg-amber-50 text-amber-700
+                        {% elif draft.status == 'approved' %}bg-emerald-50 text-emerald-700
+                        {% elif draft.status == 'sent' %}bg-blue-50 text-blue-700
+                        {% elif draft.status == 'failed' %}bg-red-50 text-red-700
+                        {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                        {{ draft.status|title }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-zinc-400 text-center py-4">No drafts for this lead.</p>
+            {% endif %}
+        </div>
+
+        <!-- Sent Emails -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6">
+            <h2 class="text-sm font-medium text-zinc-900 border-b border-zinc-100 pb-3 mb-4">Sent Emails</h2>
+            {% if lead_sent %}
+            <div class="space-y-2">
+                {% for sent in lead_sent %}
+                <div class="flex items-center justify-between py-2 px-3 rounded-lg hover:bg-zinc-50">
+                    <div>
+                        <p class="text-sm text-zinc-900">{{ sent.subject or '(No subject)' }}</p>
+                        <p class="text-xs text-zinc-400">{{ sent.sent_at[:16].replace('T', ' ') if sent.sent_at else 'Not sent' }}</p>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded
+                        {% if sent.status == 'sent' %}bg-emerald-50 text-emerald-700
+                        {% else %}bg-red-50 text-red-700{% endif %}">
+                        {{ sent.status|title }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-sm text-zinc-400 text-center py-4">No emails sent to this lead.</p>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Enrichment Loading Overlay
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="enrich-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-white/80 backdrop-blur-sm"></div>
+    <!-- Card -->
+    <div class="relative bg-white rounded-2xl border border-zinc-200 shadow-xl p-8 max-w-md w-full text-center">
+        <div class="w-14 h-14 mx-auto mb-5 rounded-full bg-gradient-to-br from-violet-100 to-indigo-100 flex items-center justify-center">
+            <iconify-icon icon="solar:magic-stick-linear" width="26" class="text-violet-600 animate-pulse"></iconify-icon>
+        </div>
+        <h3 class="text-lg font-semibold text-zinc-900" id="enrich-title">Enriching Lead...</h3>
+        <p class="text-sm text-zinc-500 mt-2" id="enrich-status">Starting enrichment pipeline...</p>
+
+        <!-- Step progress -->
+        <div class="mt-5 space-y-2" id="enrich-steps">
+            <div class="flex items-center gap-2 text-xs text-zinc-400" id="step-linkedin">
+                <iconify-icon icon="solar:user-id-linear" width="14" class="text-blue-400"></iconify-icon>
+                <span>LinkedIn Profile</span>
+                <span class="ml-auto" id="step-linkedin-icon">—</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-zinc-400" id="step-website">
+                <iconify-icon icon="solar:global-linear" width="14" class="text-emerald-400"></iconify-icon>
+                <span>Company Website</span>
+                <span class="ml-auto" id="step-website-icon">—</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-zinc-400" id="step-ai">
+                <iconify-icon icon="solar:magic-stick-linear" width="14" class="text-violet-400"></iconify-icon>
+                <span>AI Analysis</span>
+                <span class="ml-auto" id="step-ai-icon">—</span>
+            </div>
+        </div>
+
+        <p class="text-[11px] text-zinc-400 mt-5">Elapsed: <span id="enrich-timer">0s</span></p>
+    </div>
+</div>
+
+<script>
+const LEAD_ID = '{{ lead.id }}';
+let enrichTimer = null;
+
+// ── Enrichment runner (async with overlay) ──
+async function runEnrich(action, label) {
+    const overlay = document.getElementById('enrich-overlay');
+    const titleEl = document.getElementById('enrich-title');
+    const statusEl = document.getElementById('enrich-status');
+    const timerEl = document.getElementById('enrich-timer');
+    const stepsDiv = document.getElementById('enrich-steps');
+
+    // Show/hide step rows depending on action
+    const isFullEnrich = action === 'auto-enrich';
+    stepsDiv.style.display = isFullEnrich ? 'block' : 'none';
+
+    // Reset step icons
+    ['linkedin', 'website', 'ai'].forEach(s => {
+        document.getElementById('step-' + s + '-icon').textContent = '—';
+        document.getElementById('step-' + s).classList.remove('text-zinc-900');
+        document.getElementById('step-' + s).classList.add('text-zinc-400');
+    });
+
+    titleEl.textContent = label + '...';
+    statusEl.textContent = isFullEnrich
+        ? 'Running LinkedIn → Website → AI pipeline...'
+        : 'Processing ' + label + '...';
+
+    overlay.classList.remove('hidden');
+
+    // Elapsed timer
+    const startTime = Date.now();
+    enrichTimer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const mins = Math.floor(elapsed / 60);
+        const secs = elapsed % 60;
+        timerEl.textContent = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+
+        // Animate step indicators over time for full enrichment
+        if (isFullEnrich) {
+            if (elapsed >= 2) {
+                document.getElementById('step-linkedin').classList.replace('text-zinc-400', 'text-zinc-900');
+                document.getElementById('step-linkedin-icon').innerHTML = '<iconify-icon icon="solar:refresh-linear" width="12" class="animate-spin text-blue-500"></iconify-icon>';
+            }
+            if (elapsed >= 15) {
+                document.getElementById('step-linkedin-icon').innerHTML = '<iconify-icon icon="solar:check-circle-bold" width="14" class="text-emerald-500"></iconify-icon>';
+                document.getElementById('step-website').classList.replace('text-zinc-400', 'text-zinc-900');
+                document.getElementById('step-website-icon').innerHTML = '<iconify-icon icon="solar:refresh-linear" width="12" class="animate-spin text-emerald-500"></iconify-icon>';
+                statusEl.textContent = 'Fetching company website data...';
+            }
+            if (elapsed >= 30) {
+                document.getElementById('step-website-icon').innerHTML = '<iconify-icon icon="solar:check-circle-bold" width="14" class="text-emerald-500"></iconify-icon>';
+                document.getElementById('step-ai').classList.replace('text-zinc-400', 'text-zinc-900');
+                document.getElementById('step-ai-icon').innerHTML = '<iconify-icon icon="solar:refresh-linear" width="12" class="animate-spin text-violet-500"></iconify-icon>';
+                statusEl.textContent = 'Running AI analysis...';
+            }
+        } else {
+            if (elapsed > 10) statusEl.textContent = 'Still working on ' + label + '...';
+            if (elapsed > 30) statusEl.textContent = 'Almost there — processing results...';
+        }
+    }, 1000);
+
+    try {
+        const resp = await fetch(`/leads/${LEAD_ID}/${action}`, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const data = await resp.json();
+
+        clearInterval(enrichTimer);
+
+        if (data.error) {
+            overlay.classList.add('hidden');
+            showToast(label + ' failed: ' + data.error, 'error');
+        } else {
+            // Mark all visible steps as complete
+            if (isFullEnrich) {
+                ['linkedin', 'website', 'ai'].forEach(s => {
+                    const steps = data.steps_completed || [];
+                    const matched = steps.some(st => st.toLowerCase().includes(s === 'ai' ? 'ai' : s));
+                    document.getElementById('step-' + s + '-icon').innerHTML = matched
+                        ? '<iconify-icon icon="solar:check-circle-bold" width="14" class="text-emerald-500"></iconify-icon>'
+                        : '<iconify-icon icon="solar:minus-circle-linear" width="14" class="text-zinc-300"></iconify-icon>';
+                });
+                statusEl.textContent = 'Enrichment complete!';
+            } else {
+                statusEl.textContent = label + ' complete!';
+            }
+            titleEl.textContent = 'Done!';
+
+            const steps = data.steps_completed || [];
+            const msg = steps.length > 0
+                ? `Enrichment complete: ${steps.join(', ')}`
+                : data.message || `${label} complete`;
+            showToast(msg, 'success');
+
+            // Brief pause to show completion, then reload
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                window.location.href = `/leads/${LEAD_ID}?tab=blocks`;
+            }, 800);
+        }
+    } catch (e) {
+        clearInterval(enrichTimer);
+        overlay.classList.add('hidden');
+        showToast(label + ' failed: ' + e.message, 'error');
+    }
+}
+
+// ── AI Email Composer ──
+async function composeEmail() {
+    const templateId = document.getElementById('composeTemplate')?.value || '';
+    const customPrompt = document.getElementById('composePrompt')?.value || '';
+    const formData = new FormData();
+    formData.append('template_id', templateId);
+    formData.append('custom_prompt', customPrompt);
+
+    // Set composing = true via Alpine v3
+    const composeEl = document.querySelector('[x-data*="showCompose"]');
+    const composeData = composeEl && composeEl._x_dataStack ? composeEl._x_dataStack[0] : null;
+    if (composeData) composeData.composing = true;
+
+    try {
+        const resp = await fetch('/leads/{{ lead.id }}/ai-compose-email', {
+            method: 'POST',
+            body: formData,
+        });
+        const data = await resp.json();
+        if (composeData) {
+            composeData.result = data;
+            composeData.composing = false;
+        }
+    } catch (e) {
+        console.error('Compose error:', e);
+        if (composeData) composeData.composing = false;
+        showToast('Failed to compose email: ' + e.message, 'error');
+    }
+}
+</script>
+
+{% endblock %}

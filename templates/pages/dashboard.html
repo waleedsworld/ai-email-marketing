@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Page Header -->
+    <div>
+        <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Dashboard</h1>
+        <p class="text-sm text-zinc-500 mt-1">Overview of your outreach operations</p>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {% set kpis = [
+            ('Total Leads', total_leads, 'solar:users-group-rounded-linear', 'text-blue-600 bg-blue-50'),
+            ('Emails Sent', total_sent, 'solar:inbox-out-linear', 'text-emerald-600 bg-emerald-50'),
+            ('Active Campaigns', active_campaigns, 'solar:letter-linear', 'text-violet-600 bg-violet-50'),
+            ('Drafts Pending', pending_drafts, 'solar:document-text-linear', 'text-amber-600 bg-amber-50'),
+        ] %}
+        {% for label, value, icon, colors in kpis %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-5 hover:shadow-card-hover transition-shadow">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-medium text-zinc-500 uppercase tracking-wider">{{ label }}</span>
+                <div class="w-8 h-8 rounded-lg {{ colors }} flex items-center justify-center">
+                    <iconify-icon icon="{{ icon }}" width="16"></iconify-icon>
+                </div>
+            </div>
+            <div class="text-3xl font-medium text-zinc-900 tracking-tight">{{ value }}</div>
+            {% if label == 'Emails Sent' and sent_today > 0 %}
+            <p class="text-xs text-emerald-600 mt-1">+{{ sent_today }} today</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Next Best Action Banner -->
+    {% if nba %}
+    <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/60 rounded-xl p-5 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                <iconify-icon icon="solar:lightbulb-bolt-linear" width="18"></iconify-icon>
+            </div>
+            <div>
+                <p class="text-sm font-medium text-zinc-900">Smart Suggestion</p>
+                <p class="text-sm text-zinc-600">{{ nba.message }}</p>
+            </div>
+        </div>
+        <a href="{{ nba.link }}" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 active:scale-95 transition-all shadow-sm">
+            {{ nba.action }}
+        </a>
+    </div>
+    {% endif %}
+
+    <!-- Two Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Activity Feed -->
+        <div class="lg:col-span-2">
+            <div class="flex items-center gap-2 border-b border-zinc-100 pb-3 mb-4">
+                <iconify-icon icon="solar:history-linear" width="18" class="text-zinc-400"></iconify-icon>
+                <h2 class="text-sm font-medium text-zinc-900">Recent Activity</h2>
+            </div>
+
+            {% if recent_events %}
+            <div class="space-y-1">
+                {% for event in recent_events %}
+                <div class="flex items-start gap-3 px-3 py-2.5 rounded-lg hover:bg-zinc-50 transition-colors group">
+                    {% set event_icons = {
+                        'lead.created': 'solar:user-plus-linear',
+                        'lead.updated': 'solar:pen-linear',
+                        'lead.deleted': 'solar:trash-bin-minimalistic-linear',
+                        'lead.enriched': 'solar:magic-stick-linear',
+                        'block.added': 'solar:add-square-linear',
+                        'campaign.created': 'solar:letter-linear',
+                        'campaign.status_changed': 'solar:refresh-linear',
+                        'campaign.leads_enrolled': 'solar:users-group-rounded-linear',
+                        'draft.approved': 'solar:check-circle-linear',
+                        'draft.rejected': 'solar:close-circle-linear',
+                        'email.sent': 'solar:inbox-out-linear',
+                        'email.failed': 'solar:danger-triangle-linear',
+                    } %}
+                    <div class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-500 flex items-center justify-center flex-shrink-0 mt-0.5">
+                        <iconify-icon icon="{{ event_icons.get(event.event_type, 'solar:info-circle-linear') }}" width="14"></iconify-icon>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm text-zinc-700">
+                            <span class="font-medium text-zinc-900">{{ event.event_type.replace('.', ' ').title() }}</span>
+                            {% if event.entity_type %}<span class="text-zinc-400"> · {{ event.entity_type }}</span>{% endif %}
+                        </p>
+                        <p class="text-xs text-zinc-400 mt-0.5">{{ event.created_at[:19].replace('T', ' ') if event.created_at else '' }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <iconify-icon icon="solar:history-linear" width="40" class="text-zinc-300"></iconify-icon>
+                <p class="text-sm text-zinc-400 mt-3">No activity yet. Start by adding leads!</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Quick Actions -->
+        <div>
+            <div class="flex items-center gap-2 border-b border-zinc-100 pb-3 mb-4">
+                <iconify-icon icon="solar:bolt-linear" width="18" class="text-zinc-400"></iconify-icon>
+                <h2 class="text-sm font-medium text-zinc-900">Quick Actions</h2>
+            </div>
+
+            <div class="space-y-3">
+                <a href="/leads" class="flex items-center gap-3 p-4 bg-white rounded-xl border border-zinc-200/80 shadow-card hover:shadow-card-hover hover:border-zinc-300 transition-all group">
+                    <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                        <iconify-icon icon="solar:users-group-rounded-linear" width="20"></iconify-icon>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Fetch New Leads</p>
+                        <p class="text-xs text-zinc-500">Search Apify for prospects</p>
+                    </div>
+                </a>
+
+                {% if pending_drafts > 0 %}
+                <a href="/drafts?status=pending" class="flex items-center gap-3 p-4 bg-white rounded-xl border border-amber-200/80 shadow-card hover:shadow-card-hover transition-all group">
+                    <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-100 transition-colors">
+                        <iconify-icon icon="solar:document-text-linear" width="20"></iconify-icon>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Review Drafts ({{ pending_drafts }})</p>
+                        <p class="text-xs text-zinc-500">Approve or reject pending drafts</p>
+                    </div>
+                </a>
+                {% endif %}
+
+                {% if approved_queue > 0 %}
+                <a href="/outbox" class="flex items-center gap-3 p-4 bg-white rounded-xl border border-emerald-200/80 shadow-card hover:shadow-card-hover transition-all group">
+                    <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-100 transition-colors">
+                        <iconify-icon icon="solar:inbox-out-linear" width="20"></iconify-icon>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Send Queued ({{ approved_queue }})</p>
+                        <p class="text-xs text-zinc-500">Send approved emails via Brevo</p>
+                    </div>
+                </a>
+                {% endif %}
+
+                <a href="/campaigns/new" class="flex items-center gap-3 p-4 bg-white rounded-xl border border-zinc-200/80 shadow-card hover:shadow-card-hover transition-all group">
+                    <div class="w-10 h-10 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center group-hover:bg-violet-100 transition-colors">
+                        <iconify-icon icon="solar:add-circle-linear" width="20"></iconify-icon>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">New Campaign</p>
+                        <p class="text-xs text-zinc-500">Create an outreach campaign</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

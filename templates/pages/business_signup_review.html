@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Review Business Details — AI Based Email Marketing{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-zinc-400">/</span>
+<a href="{{ url_for('businesses_list') }}" class="text-zinc-500 hover:text-zinc-700">Businesses</a>
+<span class="text-zinc-400">/</span>
+<span class="text-zinc-700 font-medium">Review & Confirm</span>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-xl font-semibold text-zinc-900 tracking-tight">Review Extracted Details</h1>
+        <p class="text-sm text-zinc-500 mt-0.5">AI extracted these details from the website. Edit anything before confirming.</p>
+    </div>
+
+    {% if not extracted.get('success', True) %}
+    <div class="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
+        <iconify-icon icon="solar:danger-triangle-linear" width="18" class="text-red-500 mt-0.5"></iconify-icon>
+        <div>
+            <p class="text-sm font-medium text-red-800">Extraction Issue</p>
+            <p class="text-xs text-red-600 mt-0.5">{{ extracted.get('error', 'Could not extract details') }}</p>
+        </div>
+    </div>
+    {% endif %}
+
+    <form action="{{ url_for('business_confirm_signup') }}" method="POST" class="bg-white border border-zinc-200/80 rounded-xl p-6 space-y-5">
+        <!-- AI Confidence Badge -->
+        <div class="flex items-center gap-2 px-3 py-2 bg-violet-50 border border-violet-200/60 rounded-lg">
+            <iconify-icon icon="solar:magic-stick-linear" width="16" class="text-violet-600"></iconify-icon>
+            <span class="text-xs text-violet-700 font-medium">AI-Extracted from {{ extracted.get('domain', 'website') }}</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Business Name *</label>
+                <input type="text" name="name" value="{{ extracted.get('name', '') }}" required
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Domain</label>
+                <input type="text" name="domain" value="{{ extracted.get('domain', '') }}"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+        </div>
+
+        <input type="hidden" name="website_url" value="{{ extracted.get('website_url', '') }}">
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Industry</label>
+                <input type="text" name="industry" value="{{ extracted.get('industry', '') }}"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Contact Email</label>
+                <input type="email" name="contact_email" value="{{ extracted.get('contact_email', '') }}"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">Description</label>
+            <textarea name="description" rows="3"
+                      class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none resize-none">{{ extracted.get('description', '') }}</textarea>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">What They Sell</label>
+            <input type="text" name="what_they_sell" value="{{ extracted.get('what_they_sell', '') }}"
+                   class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+        </div>
+
+        <div class="grid grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">City</label>
+                <input type="text" name="city" value="{{ extracted.get('city', '') }}"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">State</label>
+                <input type="text" name="state" value="{{ extracted.get('state', '') }}"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Country</label>
+                <input type="text" name="country" value="{{ extracted.get('country', '') }}"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+        </div>
+
+        {% if extracted.get('logo_url') %}
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">Logo URL</label>
+            <input type="url" name="logo_url" value="{{ extracted.get('logo_url', '') }}"
+                   class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+        </div>
+        {% endif %}
+
+        <!-- Hidden field for raw markdown -->
+        <input type="hidden" name="raw_markdown" value="{{ extracted.get('raw_markdown', '') }}">
+
+        <div class="flex justify-end gap-3 pt-2">
+            <a href="{{ url_for('business_new') }}"
+               class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors">Back</a>
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition-colors shadow-sm">
+                <iconify-icon icon="solar:check-circle-linear" width="16"></iconify-icon>
+                Confirm & Create Business
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

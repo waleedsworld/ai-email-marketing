@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Add Business — AI Based Email Marketing{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-zinc-400">/</span>
+<a href="{{ url_for('businesses_list') }}" class="text-zinc-500 hover:text-zinc-700">Businesses</a>
+<span class="text-zinc-400">/</span>
+<span class="text-zinc-700 font-medium">New</span>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-xl font-semibold text-zinc-900 tracking-tight">Add Business</h1>
+        <p class="text-sm text-zinc-500 mt-0.5">Paste a website URL and AI will extract company details, or fill in manually.</p>
+    </div>
+
+    <!-- AI Signup from URL -->
+    <div class="bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200/60 rounded-xl p-6">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-8 h-8 rounded-lg bg-violet-100 flex items-center justify-center">
+                <iconify-icon icon="solar:magic-stick-linear" width="18" class="text-violet-600"></iconify-icon>
+            </div>
+            <div>
+                <h2 class="text-sm font-semibold text-zinc-900">AI-Powered Setup</h2>
+                <p class="text-xs text-zinc-500">Paste a URL and we'll extract everything automatically</p>
+            </div>
+        </div>
+        <form action="{{ url_for('business_new') }}" method="POST" class="flex gap-3">
+            <input type="url" name="website_url" placeholder="https://example.com"
+                   class="flex-1 px-4 py-2.5 text-sm border border-violet-200 rounded-lg bg-white focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none"
+                   required>
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors shadow-sm">
+                <iconify-icon icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                Extract with AI
+            </button>
+        </form>
+    </div>
+
+    <div class="flex items-center gap-4 text-xs text-zinc-400">
+        <div class="flex-1 h-px bg-zinc-200"></div>
+        <span>or add manually</span>
+        <div class="flex-1 h-px bg-zinc-200"></div>
+    </div>
+
+    <!-- Manual Form -->
+    <form action="{{ url_for('business_new') }}" method="POST" class="bg-white border border-zinc-200/80 rounded-xl p-6 space-y-5">
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Business Name *</label>
+                <input type="text" name="name" required
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Domain</label>
+                <input type="text" name="domain" placeholder="example.com"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Industry</label>
+                <input type="text" name="industry" placeholder="e.g. SaaS, Healthcare"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Website URL</label>
+                <input type="url" name="website_url" placeholder="https://example.com"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">Description</label>
+            <textarea name="description" rows="3" placeholder="What does this business do?"
+                      class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none resize-none"></textarea>
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-zinc-700 mb-1">What They Sell</label>
+            <input type="text" name="what_they_sell" placeholder="Products or services (comma-separated)"
+                   class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Sender Name</label>
+                <input type="text" name="sender_name" placeholder="Your Name"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-700 mb-1">Sender Email</label>
+                <input type="email" name="sender_email" placeholder="you@example.com"
+                       class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+            <a href="{{ url_for('businesses_list') }}"
+               class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors">Cancel</a>
+            <button type="submit"
+                    class="inline-flex items-center gap-2 px-5 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors shadow-sm">
+                <iconify-icon icon="solar:add-circle-linear" width="16"></iconify-icon>
+                Create Business
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+

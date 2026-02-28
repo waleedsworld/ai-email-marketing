@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}{{ business.name }} — AI Based Email Marketing{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-zinc-400">/</span>
+<a href="{{ url_for('businesses_list') }}" class="text-zinc-500 hover:text-zinc-700">Businesses</a>
+<span class="text-zinc-400">/</span>
+<span class="text-zinc-700 font-medium">{{ business.name }}</span>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-start justify-between">
+        <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-xl bg-gradient-to-tr from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-xl shadow-lg">
+                {{ business.name[:1]|upper if business.name else 'B' }}
+            </div>
+            <div>
+                <h1 class="text-xl font-semibold text-zinc-900 tracking-tight">{{ business.name }}</h1>
+                <div class="flex items-center gap-3 mt-1">
+                    {% if business.domain %}
+                    <span class="text-xs text-zinc-500 flex items-center gap-1">
+                        <iconify-icon icon="solar:global-linear" width="12"></iconify-icon>
+                        {{ business.domain }}
+                    </span>
+                    {% endif %}
+                    {% if business.industry %}
+                    <span class="px-2 py-0.5 bg-zinc-100 text-zinc-600 text-[10px] rounded-full">{{ business.industry }}</span>
+                    {% endif %}
+                    <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] rounded-full border border-emerald-200">
+                        {{ business.status|default('active')|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if not current_business or current_business.id != business.id %}
+            <form action="{{ url_for('business_switch', business_id=business.id) }}" method="POST">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors">
+                    <iconify-icon icon="solar:transfer-horizontal-linear" width="14"></iconify-icon>
+                    Switch to This
+                </button>
+            </form>
+            {% endif %}
+            <form action="{{ url_for('business_delete', business_id=business.id) }}" method="POST"
+                  onsubmit="return confirm('Delete this business? This cannot be undone.')">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 transition-colors">
+                    <iconify-icon icon="solar:trash-bin-2-linear" width="14"></iconify-icon>
+                    Delete
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        {% set stat_items = [
+            ('Leads', stats.total_leads, 'solar:users-group-rounded-linear', 'violet'),
+            ('Campaigns', stats.total_campaigns, 'solar:letter-linear', 'blue'),
+            ('Templates', stats.total_templates, 'solar:copy-linear', 'emerald'),
+            ('Sent', stats.total_sent, 'solar:inbox-out-linear', 'amber'),
+            ('Pending Drafts', stats.pending_drafts, 'solar:document-text-linear', 'zinc'),
+        ] %}
+        {% for label, value, icon, color in stat_items %}
+        <div class="bg-white border border-zinc-200/80 rounded-xl p-4">
+            <div class="flex items-center gap-2 mb-2">
+                <iconify-icon icon="{{ icon }}" width="16" class="text-{{ color }}-500"></iconify-icon>
+                <span class="text-[10px] text-zinc-500 uppercase tracking-wider font-medium">{{ label }}</span>
+            </div>
+            <p class="text-2xl font-semibold text-zinc-900">{{ value }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Business Info -->
+        <div class="lg:col-span-2 bg-white border border-zinc-200/80 rounded-xl p-6">
+            <h2 class="text-sm font-semibold text-zinc-900 mb-4 flex items-center gap-2">
+                <iconify-icon icon="solar:info-circle-linear" width="16"></iconify-icon>
+                Business Details
+            </h2>
+            <form action="{{ url_for('business_edit', business_id=business.id) }}" method="POST" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Name</label>
+                        <input type="text" name="name" value="{{ business.name }}"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Domain</label>
+                        <input type="text" name="domain" value="{{ business.domain }}"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Industry</label>
+                        <input type="text" name="industry" value="{{ business.industry }}"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Contact Email</label>
+                        <input type="email" name="contact_email" value="{{ business.contact_email }}"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1">Description</label>
+                    <textarea name="description" rows="3"
+                              class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none resize-none">{{ business.description }}</textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1">What They Sell</label>
+                    <input type="text" name="what_they_sell" value="{{ business.what_they_sell }}"
+                           class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Sender Name</label>
+                        <input type="text" name="sender_name" value="{{ business.sender_name }}"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Sender Email</label>
+                        <input type="email" name="sender_email" value="{{ business.sender_email }}"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none">
+                    </div>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors shadow-sm">
+                        <iconify-icon icon="solar:diskette-linear" width="16"></iconify-icon>
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Assets -->
+        <div class="bg-white border border-zinc-200/80 rounded-xl p-6">
+            <h2 class="text-sm font-semibold text-zinc-900 mb-4 flex items-center gap-2">
+                <iconify-icon icon="solar:folder-linear" width="16"></iconify-icon>
+                Assets
+            </h2>
+            {% if assets %}
+            <div class="space-y-2">
+                {% for asset in assets %}
+                <div class="flex items-center gap-2 px-3 py-2 bg-zinc-50 rounded-lg">
+                    <iconify-icon icon="solar:document-linear" width="14" class="text-zinc-400"></iconify-icon>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-medium text-zinc-700 truncate">{{ asset.name }}</p>
+                        <p class="text-[10px] text-zinc-400">{{ asset.asset_type }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-zinc-400 text-center py-4">No assets yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+

@@ -1,0 +1,54 @@
+{# HTMX partial: lead quick-view drawer content #}
+{% if lead %}
+<div class="space-y-4">
+    <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-zinc-200 to-zinc-100 flex items-center justify-center text-zinc-400 flex-shrink-0">
+            <iconify-icon icon="solar:user-linear" width="20"></iconify-icon>
+        </div>
+        <div>
+            <h3 class="text-sm font-medium text-zinc-900">{{ lead.full_name or 'Unknown' }}</h3>
+            <p class="text-xs text-zinc-500">{{ lead.position or '' }}{% if lead.org_name %} at {{ lead.org_name }}{% endif %}</p>
+        </div>
+    </div>
+
+    <div class="space-y-2 text-sm">
+        {% if lead.email %}
+        <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:letter-linear" width="14" class="text-zinc-400"></iconify-icon>
+            <span class="text-zinc-700">{{ lead.email }}</span>
+        </div>
+        {% endif %}
+        {% if lead.linkedin_url %}
+        <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:user-id-linear" width="14" class="text-zinc-400"></iconify-icon>
+            <a href="{{ lead.linkedin_url }}" target="_blank" class="text-blue-600 hover:text-blue-800 text-xs truncate">{{ lead.linkedin_url }}</a>
+        </div>
+        {% endif %}
+        {% if lead.country %}
+        <div class="flex items-center gap-2">
+            <iconify-icon icon="solar:map-point-linear" width="14" class="text-zinc-400"></iconify-icon>
+            <span class="text-zinc-700">{{ [lead.city, lead.state, lead.country]|select|join(', ') }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if blocks %}
+    <div class="border-t border-zinc-100 pt-3">
+        <p class="text-xs font-medium text-zinc-500 mb-2">Recent Blocks</p>
+        {% for block in blocks %}
+        <div class="bg-zinc-50 rounded-lg p-3 mb-2">
+            <p class="text-xs font-medium text-zinc-700">{{ block.title or block.block_type|title }}</p>
+            <p class="text-xs text-zinc-500 mt-1 line-clamp-3">{{ block.content[:200] }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <a href="/leads/{{ lead.id }}" class="block w-full text-center px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors">
+        View Full Profile
+    </a>
+</div>
+{% else %}
+<p class="text-sm text-zinc-400 text-center py-8">Lead not found.</p>
+{% endif %}
+

@@ -1,0 +1,827 @@
+{% extends "base.html" %}
+{% block title %}Leads — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Leads</h1>
+            <p class="text-sm text-zinc-500 mt-1">{{ total }} lead{{ 's' if total != 1 else '' }} total</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="/leads/new" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                <iconify-icon icon="solar:add-circle-linear" width="16"></iconify-icon>
+                New Lead
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-4">
+        <div class="flex flex-wrap items-center gap-3">
+            <!-- Search -->
+            <div class="flex-1 min-w-[200px]">
+                <form method="GET" action="/leads" class="relative">
+                    <iconify-icon icon="solar:magnifer-linear" width="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></iconify-icon>
+                    <input type="text" name="q" value="{{ search }}" placeholder="Search leads..."
+                           class="w-full bg-shell text-zinc-900 text-sm border border-transparent rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:bg-white focus:border-zinc-300 focus:ring-4 focus:ring-zinc-100/50 transition-all font-normal">
+                </form>
+            </div>
+
+            <!-- Status Filter -->
+            <select name="status" onchange="window.location.href='/leads?status='+this.value+'&q={{ search }}'"
+                    class="bg-shell text-sm border border-transparent rounded-lg px-3 py-2 focus:outline-none focus:bg-white focus:border-zinc-300 text-zinc-700">
+                <option value="">All Status</option>
+                {% for s in ['new', 'enriched', 'contacted', 'replied', 'converted', 'archived'] %}
+                <option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|title }}</option>
+                {% endfor %}
+            </select>
+
+            <!-- Source Filter -->
+            <select name="source" onchange="window.location.href='/leads?source='+this.value+'&q={{ search }}'"
+                    class="bg-shell text-sm border border-transparent rounded-lg px-3 py-2 focus:outline-none focus:bg-white focus:border-zinc-300 text-zinc-700">
+                <option value="">All Sources</option>
+                {% for s in ['apify', 'csv_import', 'manual'] %}
+                <option value="{{ s }}" {{ 'selected' if source == s }}>{{ s|replace('_', ' ')|title }}</option>
+                {% endfor %}
+            </select>
+
+            <!-- Action buttons -->
+            <div class="flex items-center gap-2 ml-auto">
+                <!-- Fetch from Apify -->
+                <button onclick="document.getElementById('fetch-modal').classList.remove('hidden')"
+                        class="px-3 py-2 bg-blue-50 text-blue-700 text-sm font-medium rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1.5">
+                    <iconify-icon icon="solar:download-minimalistic-linear" width="16"></iconify-icon>
+                    Fetch from Apify
+                </button>
+
+                <!-- Import CSV -->
+                <button onclick="document.getElementById('import-input').click()"
+                        class="px-3 py-2 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1.5">
+                    <iconify-icon icon="solar:upload-minimalistic-linear" width="16"></iconify-icon>
+                    Import CSV
+                </button>
+                <form id="import-form" method="POST" action="/leads/import" enctype="multipart/form-data" class="hidden">
+                    <input type="file" id="import-input" name="csv_file" accept=".csv" onchange="this.form.submit()">
+                </form>
+
+                <!-- Export -->
+                <a href="/leads/export" class="px-3 py-2 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1.5">
+                    <iconify-icon icon="solar:export-linear" width="16"></iconify-icon>
+                    Export
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leads Table -->
+    <form id="leads-form" method="POST" action="/leads/delete">
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <!-- Bulk Action Bar (hidden by default) -->
+            <div id="bulk-bar" class="hidden bg-zinc-50 border-b border-zinc-200/80 px-4 py-2 flex items-center gap-3">
+                <span class="text-sm text-zinc-600"><span id="selected-count">0</span> selected</span>
+                <button type="submit" class="px-3 py-1.5 bg-red-50 text-red-700 text-xs font-medium rounded-lg hover:bg-red-100 transition-colors">Delete Selected</button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-zinc-100 text-left">
+                            <th class="py-3 px-4 w-10">
+                                <input type="checkbox" id="select-all" class="rounded border-zinc-300" onchange="toggleAll(this)">
+                            </th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Name</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Email</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Position</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Company</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Country</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Score</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Status</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Source</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-50">
+                        {% for lead in rows %}
+                        <tr class="hover:bg-zinc-50/50 transition-colors group">
+                            <td class="py-2 px-4">
+                                <input type="checkbox" name="lead_ids" value="{{ lead.id }}" class="lead-checkbox rounded border-zinc-300" onchange="updateBulkBar()">
+                            </td>
+                            <td class="py-2 px-4">
+                                <a href="/leads/{{ lead.id }}" class="font-medium text-zinc-900 hover:text-blue-600 transition-colors">
+                                    {{ lead.full_name or (lead.first_name ~ ' ' ~ lead.last_name) or '—' }}
+                                </a>
+                            </td>
+                            <td class="py-2 px-4">
+                                {% if lead.email %}
+                                <span class="text-zinc-600 cursor-pointer hover:text-zinc-900" onclick="navigator.clipboard.writeText('{{ lead.email }}'); showToast('Email copied!')">
+                                    {{ lead.email }}
+                                    {% if lead.email_status == 'verified' %}
+                                    <iconify-icon icon="solar:verified-check-bold" width="14" class="text-emerald-500 ml-0.5"></iconify-icon>
+                                    {% endif %}
+                                </span>
+                                {% else %}
+                                <span class="text-zinc-300">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="py-2 px-4 text-zinc-600">{{ lead.position or '—' }}</td>
+                            <td class="py-2 px-4 text-zinc-600">{{ lead.org_name or '—' }}</td>
+                            <td class="py-2 px-4 text-zinc-600">{{ lead.country or '—' }}</td>
+                            <td class="py-2 px-4">
+                                {% set score = lead.score|int %}
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                                    {% if score >= 70 %}bg-emerald-50 text-emerald-700
+                                    {% elif score >= 40 %}bg-amber-50 text-amber-700
+                                    {% else %}bg-red-50 text-red-700{% endif %}">
+                                    {{ score }}
+                                </span>
+                            </td>
+                            <td class="py-2 px-4">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                                    {% if lead.status == 'new' %}bg-blue-50 text-blue-700
+                                    {% elif lead.status == 'enriched' %}bg-violet-50 text-violet-700
+                                    {% elif lead.status == 'contacted' %}bg-amber-50 text-amber-700
+                                    {% elif lead.status == 'replied' %}bg-emerald-50 text-emerald-700
+                                    {% elif lead.status == 'converted' %}bg-green-50 text-green-700
+                                    {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                                    {{ lead.status|title }}
+                                </span>
+                            </td>
+                            <td class="py-2 px-4">
+                                <span class="text-xs text-zinc-400">{{ lead.source|replace('_', ' ')|title if lead.source else '—' }}</span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="9" class="py-16 text-center">
+                                <iconify-icon icon="solar:users-group-rounded-linear" width="40" class="text-zinc-300"></iconify-icon>
+                                <p class="text-sm text-zinc-400 mt-3">No leads yet. Fetch from Apify or import a CSV.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if total_pages > 1 %}
+            <div class="border-t border-zinc-100 px-4 py-3 flex items-center justify-between">
+                <p class="text-xs text-zinc-500">Page {{ page }} of {{ total_pages }} ({{ total }} total)</p>
+                <div class="flex items-center gap-1">
+                    {% if page > 1 %}
+                    <a href="?page={{ page - 1 }}&q={{ search }}&status={{ status }}" class="px-3 py-1.5 text-xs text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors">Previous</a>
+                    {% endif %}
+                    {% if page < total_pages %}
+                    <a href="?page={{ page + 1 }}&q={{ search }}&status={{ status }}" class="px-3 py-1.5 text-xs text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200 transition-colors">Next</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </form>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         Fetch from Apify Modal — All 20+ Filters + AI Filter Builder
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="fetch-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/30 backdrop-blur-sm" onclick="document.getElementById('fetch-modal').classList.add('hidden')"></div>
+        <div class="relative bg-white rounded-2xl shadow-xl border border-zinc-200/80 w-full max-w-3xl max-h-[90vh] flex flex-col" x-data="{ tab: 'filters', showAdvanced: false, aiLoading: false }">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200/80 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center">
+                        <iconify-icon icon="solar:download-minimalistic-linear" width="18"></iconify-icon>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium text-zinc-900">Fetch Leads from Apify</h3>
+                        <p class="text-xs text-zinc-500">Configure filters or describe what you need in plain English</p>
+                    </div>
+                </div>
+                <button onclick="document.getElementById('fetch-modal').classList.add('hidden')" class="text-zinc-400 hover:text-zinc-700 p-1">
+                    <iconify-icon icon="solar:close-circle-linear" width="22"></iconify-icon>
+                </button>
+            </div>
+
+            <!-- Tab Switcher -->
+            <div class="px-6 pt-3 flex gap-4 border-b border-zinc-100 flex-shrink-0">
+                <button @click="tab = 'filters'" :class="tab === 'filters' ? 'border-blue-600 text-blue-600 font-medium' : 'border-transparent text-zinc-500 hover:text-zinc-700'"
+                        class="pb-2.5 text-sm border-b-2 transition-colors flex items-center gap-1.5">
+                    <iconify-icon icon="solar:filter-linear" width="14"></iconify-icon>
+                    Manual Filters
+                </button>
+                <button @click="tab = 'ai'" :class="tab === 'ai' ? 'border-violet-600 text-violet-600 font-medium' : 'border-transparent text-zinc-500 hover:text-zinc-700'"
+                        class="pb-2.5 text-sm border-b-2 transition-colors flex items-center gap-1.5">
+                    <iconify-icon icon="solar:magic-stick-linear" width="14"></iconify-icon>
+                    AI Filter Builder
+                </button>
+            </div>
+
+            <!-- Scrollable Content -->
+            <div class="overflow-y-auto flex-1 px-6 py-5">
+
+                <!-- ── Manual Filters Tab ── -->
+                <div x-show="tab === 'filters'">
+                    <form id="fetch-form" method="POST" action="/leads/fetch" class="space-y-5">
+
+                        <!-- Person Filters Section -->
+                        <div>
+                            <h4 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                <iconify-icon icon="solar:user-linear" width="14"></iconify-icon>
+                                Person Filters
+                            </h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">First Name</label>
+                                    <input type="text" name="first_name" placeholder="e.g. John"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Last Name</label>
+                                    <input type="text" name="last_name" placeholder="e.g. Smith"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Job Title <span class="text-zinc-400">(comma-separated, max 100)</span></label>
+                                    <input type="text" name="person_title" placeholder="e.g. CTO, VP Engineering, Head of Product"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Seniority</label>
+                                    <select name="seniority" multiple
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 h-[72px]">
+                                        {% for s in ['Founder', 'Chairman', 'President', 'CEO', 'CXO', 'Vice President', 'Director', 'Head', 'Manager', 'Senior', 'Junior', 'Entry Level', 'Executive'] %}
+                                        <option value="{{ s }}">{{ s }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <p class="text-[10px] text-zinc-400 mt-0.5">Hold Ctrl/Cmd to select multiple</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Function / Department</label>
+                                    <select name="functional" multiple
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 h-[72px]">
+                                        {% for f in ['Admin', 'Analytics', 'Applications', 'Cloud', 'Compliance', 'Controller', 'Customer Service', 'Cyber Security', 'Data Engineering', 'Devops', 'Digital', 'Distribution', 'Engineering', 'Finance', 'Fraud', 'Hiring', 'HR', 'Infrastructure', 'Inside Sales', 'IT', 'Learning', 'Legal', 'Marketing', 'Network Security', 'Operations', 'Product Management', 'Product Security', 'Production', 'Purchase', 'Research', 'Risk', 'Sales', 'Security', 'Support', 'Testing', 'Training'] %}
+                                        <option value="{{ f }}">{{ f }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <p class="text-[10px] text-zinc-400 mt-0.5">Hold Ctrl/Cmd to select multiple</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Person Country</label>
+                                    <input type="text" name="country" value="United States" placeholder="e.g. United States, United Kingdom"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Person State</label>
+                                    <input type="text" name="person_state" placeholder="e.g. California, New York"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Email Status</label>
+                                    <select name="contact_email_status"
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                        <option value="">Any</option>
+                                        <option value="verified">Verified Only</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Company Filters Section -->
+                        <div>
+                            <h4 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+                                <iconify-icon icon="solar:buildings-linear" width="14"></iconify-icon>
+                                Company Filters
+                            </h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Industry</label>
+                                    <input type="text" name="industry" placeholder="e.g. SaaS, FinTech, Healthcare"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Industry Keywords <span class="text-zinc-400">(max 100)</span></label>
+                                    <input type="text" name="industry_keywords" placeholder="e.g. AI, Machine Learning, Blockchain"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Employee Size</label>
+                                    <select name="company_size" multiple
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 h-[72px]">
+                                        {% for s in ['0 - 1', '2 - 10', '11 - 50', '51 - 200', '201 - 500', '501 - 1000', '1001 - 5000', '5001 - 10000', '10000+'] %}
+                                        <option value="{{ s }}">{{ s }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <p class="text-[10px] text-zinc-400 mt-0.5">Hold Ctrl/Cmd to select multiple</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Revenue</label>
+                                    <select name="revenue" multiple
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 h-[72px]">
+                                        {% for r in ['< 1M', '1M-10M', '11M-100M', '101M-500M', '501M-1B', '1B+'] %}
+                                        <option value="{{ r }}">{{ r }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <p class="text-[10px] text-zinc-400 mt-0.5">Hold Ctrl/Cmd to select multiple</p>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Business Model</label>
+                                    <select name="business_model" multiple
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                        {% for b in ['Product', 'Services', 'Solutions'] %}
+                                        <option value="{{ b }}">{{ b }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Company Domain <span class="text-zinc-400">(max 10)</span></label>
+                                    <input type="text" name="company_domain" placeholder="e.g. google.com, stripe.com"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Company Country</label>
+                                    <input type="text" name="company_country" placeholder="e.g. United States, Germany"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Company State</label>
+                                    <input type="text" name="company_state" placeholder="e.g. California, Texas"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Funding Filters Section (Advanced) -->
+                        <div>
+                            <button type="button" @click="showAdvanced = !showAdvanced"
+                                    class="flex items-center gap-2 text-xs font-semibold text-zinc-500 uppercase tracking-wider hover:text-zinc-700 transition-colors">
+                                <iconify-icon icon="solar:wallet-money-linear" width="14"></iconify-icon>
+                                Funding & Advanced Filters
+                                <iconify-icon icon="solar:alt-arrow-down-linear" width="12" :class="showAdvanced ? 'rotate-180' : ''" class="transition-transform"></iconify-icon>
+                            </button>
+                            <div x-show="showAdvanced" x-transition class="grid grid-cols-2 gap-3 mt-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Funding Type</label>
+                                    <select name="funding_type" multiple
+                                            class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50 h-[72px]">
+                                        {% for f in ['Seed', 'Angel', 'Venture (Series Unknown)', 'Series A', 'Series B', 'Series C', 'Series D', 'Series E', 'Debt Financing', 'Grant', 'IPO', 'Private Equity', 'Pre-Seed'] %}
+                                        <option value="{{ f }}">{{ f }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <p class="text-[10px] text-zinc-400 mt-0.5">Hold Ctrl/Cmd to select multiple</p>
+                                </div>
+                                <div class="space-y-3">
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-600 mb-1">Funding From Date</label>
+                                        <input type="date" name="funding_from_date"
+                                               class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-medium text-zinc-600 mb-1">Funding To Date</label>
+                                        <input type="date" name="funding_to_date"
+                                               class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Results Count & Options -->
+                        <div class="border-t border-zinc-100 pt-4 space-y-3">
+                            <div class="flex items-center gap-4">
+                                <div class="flex-1">
+                                    <label class="block text-xs font-medium text-zinc-600 mb-1">Total Results <span class="text-zinc-400">(100 – 30,000)</span></label>
+                                    <input type="number" name="total" value="100" min="100" max="30000" step="100"
+                                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-blue-400 focus:ring-4 focus:ring-blue-50">
+                                </div>
+                                <div class="flex-1 space-y-2 pt-4">
+                                    <label class="flex items-center gap-2 text-sm text-zinc-700 cursor-pointer">
+                                        <input type="checkbox" name="include_emails" checked class="rounded border-zinc-300 text-blue-600 focus:ring-blue-500">
+                                        Include Emails
+                                    </label>
+                                    <label class="flex items-center gap-2 text-sm text-zinc-700 cursor-pointer" title="Always call Apify live — never use cached/fallback data">
+                                        <input type="checkbox" name="force_new" id="force-new-toggle" checked
+                                               class="rounded border-zinc-300 text-emerald-600 focus:ring-emerald-500">
+                                        <span class="flex items-center gap-1">
+                                            Always Fetch Fresh
+                                            <iconify-icon icon="solar:refresh-bold" width="13" class="text-emerald-500"></iconify-icon>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button type="button" onclick="submitFetchForm('fetch-form')"
+                                    class="flex-1 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2">
+                                <iconify-icon icon="solar:download-minimalistic-linear" width="16"></iconify-icon>
+                                Fetch Leads
+                            </button>
+                            <button type="button" onclick="fillMockFilters()"
+                                    class="px-4 py-2.5 bg-amber-50 text-amber-700 text-sm font-medium rounded-lg hover:bg-amber-100 border border-amber-200 active:scale-[0.98] transition-all flex items-center gap-1.5"
+                                    title="Auto-fill with test data to verify Apify integration">
+                                <iconify-icon icon="solar:test-tube-linear" width="16"></iconify-icon>
+                                Mock Fill
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- ── AI Filter Builder Tab ── -->
+                <div x-show="tab === 'ai'" class="space-y-5">
+                    <div class="bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200/60 rounded-xl p-5">
+                        <div class="flex items-start gap-3 mb-4">
+                            <div class="w-8 h-8 bg-violet-100 text-violet-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                                <iconify-icon icon="solar:magic-stick-linear" width="18"></iconify-icon>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-medium text-zinc-900">Describe your ideal leads</h4>
+                                <p class="text-xs text-zinc-500 mt-0.5">AI will convert your description into precise Apify search filters</p>
+                            </div>
+                        </div>
+
+                        <textarea id="ai-filter-input" rows="4" placeholder="e.g. I need CEOs and CTOs of SaaS companies with 50-200 employees in the United States, preferably in California or New York, who have recently raised Series A or B funding. Focus on companies in the AI/ML space."
+                                  class="w-full bg-white text-sm border border-violet-200 rounded-lg px-4 py-3 focus:outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50 resize-none"></textarea>
+
+                        <div class="flex items-center justify-between mt-3">
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="document.getElementById('ai-filter-input').value = 'Find startup founders in the US who recently raised seed funding in the tech industry'"
+                                        class="text-[10px] px-2 py-1 bg-white border border-violet-200 rounded-full text-violet-600 hover:bg-violet-50 transition-colors">
+                                    Startup founders
+                                </button>
+                                <button type="button" onclick="document.getElementById('ai-filter-input').value = 'Marketing directors at mid-size SaaS companies in Europe with 200-1000 employees'"
+                                        class="text-[10px] px-2 py-1 bg-white border border-violet-200 rounded-full text-violet-600 hover:bg-violet-50 transition-colors">
+                                    Marketing directors
+                                </button>
+                                <button type="button" onclick="document.getElementById('ai-filter-input').value = 'C-level executives at healthcare companies with revenue over 10M in the United States'"
+                                        class="text-[10px] px-2 py-1 bg-white border border-violet-200 rounded-full text-violet-600 hover:bg-violet-50 transition-colors">
+                                    Healthcare C-suite
+                                </button>
+                            </div>
+                            <button type="button" @click="generateAIFilters()" :disabled="aiLoading"
+                                    class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors flex items-center gap-1.5 disabled:opacity-50">
+                                <iconify-icon x-show="!aiLoading" icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                                <iconify-icon x-show="aiLoading" icon="solar:refresh-linear" width="16" class="animate-spin"></iconify-icon>
+                                <span x-text="aiLoading ? 'Generating...' : 'Generate Filters'"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- AI Generated Filters Preview -->
+                    <div id="ai-filter-results" class="hidden space-y-4">
+                        <div class="bg-white border border-zinc-200 rounded-xl p-5">
+                            <div class="flex items-center justify-between mb-3">
+                                <h4 class="text-sm font-medium text-zinc-900 flex items-center gap-2">
+                                    <iconify-icon icon="solar:filter-linear" width="16" class="text-violet-500"></iconify-icon>
+                                    Generated Filters
+                                </h4>
+                                <button type="button" onclick="applyAIFilters()" class="text-xs text-blue-600 hover:text-blue-700 font-medium">
+                                    Apply to Manual Filters →
+                                </button>
+                            </div>
+                            <div id="ai-filter-preview" class="space-y-2 text-sm text-zinc-700">
+                                <!-- Filled by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Direct fetch with AI filters -->
+                        <form id="ai-fetch-form" method="POST" action="/leads/fetch">
+                            <!-- Hidden inputs populated by JS -->
+                            <div id="ai-hidden-inputs"></div>
+                            <input type="hidden" name="force_new" value="on">
+                            <button type="button" onclick="submitFetchForm('ai-fetch-form')" class="w-full px-4 py-2.5 bg-gradient-to-r from-violet-600 to-indigo-600 text-white text-sm font-medium rounded-lg hover:from-violet-700 hover:to-indigo-700 active:scale-[0.98] transition-all shadow-sm flex items-center justify-center gap-2">
+                                <iconify-icon icon="solar:download-minimalistic-linear" width="16"></iconify-icon>
+                                Fetch with AI Filters
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════
+         Loading Overlay — shown while Apify request is running
+         ═══════════════════════════════════════════════════════════════ -->
+    <div id="fetch-loading-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl border border-zinc-200/80 w-full max-w-md p-8 text-center">
+            <div class="relative mx-auto w-16 h-16 mb-5">
+                <div class="absolute inset-0 rounded-full border-4 border-zinc-100"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-t-blue-600 animate-spin"></div>
+                <div class="absolute inset-2 rounded-full bg-blue-50 flex items-center justify-center">
+                    <iconify-icon icon="solar:download-minimalistic-linear" width="24" class="text-blue-600"></iconify-icon>
+                </div>
+            </div>
+            <h3 class="text-lg font-medium text-zinc-900 mb-2">Fetching Leads from Apify</h3>
+            <p id="fetch-loading-status" class="text-sm text-zinc-500 mb-4">Connecting to Apify actor... This may take 1–3 minutes.</p>
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <div class="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style="animation-delay: 0ms"></div>
+                <div class="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style="animation-delay: 150ms"></div>
+                <div class="w-2 h-2 bg-blue-600 rounded-full animate-bounce" style="animation-delay: 300ms"></div>
+            </div>
+            <p id="fetch-elapsed-time" class="text-xs text-zinc-400">Elapsed: 0s</p>
+        </div>
+    </div>
+</div>
+
+
+<script>
+function toggleAll(el) {
+    document.querySelectorAll('.lead-checkbox').forEach(cb => cb.checked = el.checked);
+    updateBulkBar();
+}
+function updateBulkBar() {
+    const checked = document.querySelectorAll('.lead-checkbox:checked').length;
+    document.getElementById('selected-count').textContent = checked;
+    document.getElementById('bulk-bar').classList.toggle('hidden', checked === 0);
+}
+
+// ── Async Fetch Submit with Loading Overlay ──
+let fetchElapsedTimer = null;
+
+async function submitFetchForm(formId) {
+    const form = document.getElementById(formId);
+    const overlay = document.getElementById('fetch-loading-overlay');
+    const statusEl = document.getElementById('fetch-loading-status');
+    const elapsedEl = document.getElementById('fetch-elapsed-time');
+
+    // Show loading overlay & hide the modal
+    document.getElementById('fetch-modal').classList.add('hidden');
+    overlay.classList.remove('hidden');
+
+    // Start elapsed timer
+    const startTime = Date.now();
+    statusEl.textContent = 'Connecting to Apify actor... This may take 1–3 minutes.';
+    fetchElapsedTimer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const mins = Math.floor(elapsed / 60);
+        const secs = elapsed % 60;
+        elapsedEl.textContent = mins > 0
+            ? `Elapsed: ${mins}m ${secs}s`
+            : `Elapsed: ${secs}s`;
+        // Update status text as time passes
+        if (elapsed > 10 && elapsed <= 60) {
+            statusEl.textContent = 'Running Apify actor with your filters...';
+        } else if (elapsed > 60 && elapsed <= 120) {
+            statusEl.textContent = 'Still working — large datasets take longer...';
+        } else if (elapsed > 120) {
+            statusEl.textContent = 'Almost there — processing results...';
+        }
+    }, 1000);
+
+    try {
+        const formData = new FormData(form);
+        const resp = await fetch('/leads/fetch', {
+            method: 'POST',
+            body: formData,
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        });
+        const data = await resp.json();
+
+        clearInterval(fetchElapsedTimer);
+        overlay.classList.add('hidden');
+
+        if (data.error) {
+            showToast('Apify fetch failed: ' + data.error, 'error');
+        } else {
+            const msg = `Fetched ${data.count} leads from Apify (${data.source}). ${data.duplicates} duplicates skipped.`;
+            showToast(msg, 'success');
+            // Reload the leads page to show new data
+            window.location.href = '/leads';
+        }
+    } catch (e) {
+        clearInterval(fetchElapsedTimer);
+        overlay.classList.add('hidden');
+        showToast('Request failed: ' + e.message, 'error');
+    }
+}
+
+// ── Mock Fill for Apify Testing ──
+function fillMockFilters() {
+    const form = document.getElementById('fetch-form');
+
+    // Person filters — keep it simple so results come back
+    form.querySelector('[name="first_name"]').value = '';
+    form.querySelector('[name="last_name"]').value = '';
+    form.querySelector('[name="person_title"]').value = '';
+    form.querySelector('[name="country"]').value = 'United States';
+    form.querySelector('[name="person_state"]').value = '';
+    form.querySelector('[name="contact_email_status"]').value = 'verified';
+
+    // Multi-select: Seniority → CEO, CXO
+    const seniority = form.querySelector('[name="seniority"]');
+    Array.from(seniority.options).forEach(opt => {
+        opt.selected = ['CEO', 'CXO'].includes(opt.value);
+    });
+
+    // Multi-select: Function → Engineering
+    const functional = form.querySelector('[name="functional"]');
+    Array.from(functional.options).forEach(opt => {
+        opt.selected = ['Engineering'].includes(opt.value);
+    });
+
+    // Company filters
+    form.querySelector('[name="industry"]').value = 'Software Development';
+    form.querySelector('[name="industry_keywords"]').value = 'AI';
+    form.querySelector('[name="company_domain"]').value = '';
+    form.querySelector('[name="company_country"]').value = '';
+    form.querySelector('[name="company_state"]').value = '';
+
+    // Multi-select: Company Size → 51-200, 201-500
+    const companySize = form.querySelector('[name="company_size"]');
+    Array.from(companySize.options).forEach(opt => {
+        opt.selected = ['51 - 200', '201 - 500'].includes(opt.value);
+    });
+
+    // Clear revenue, business model, funding
+    const revenue = form.querySelector('[name="revenue"]');
+    Array.from(revenue.options).forEach(opt => { opt.selected = false; });
+    const businessModel = form.querySelector('[name="business_model"]');
+    Array.from(businessModel.options).forEach(opt => { opt.selected = false; });
+
+    // Results count
+    form.querySelector('[name="total"]').value = '100';
+
+    showToast('Mock filters applied! Review and click Fetch Leads.', 'info');
+}
+
+// ── AI Filter Builder ──
+let lastAIFilters = {};
+
+async function generateAIFilters() {
+    const description = document.getElementById('ai-filter-input').value.trim();
+    if (!description) {
+        showToast('Please describe the leads you want to find.', 'warning');
+        return;
+    }
+
+    // Toggle Alpine aiLoading state
+    const modal = document.getElementById('fetch-modal');
+    const alpineEl = modal ? modal.querySelector('[x-data]') : null;
+    const alpineData = alpineEl && alpineEl._x_dataStack ? alpineEl._x_dataStack[0] : null;
+    if (alpineData) alpineData.aiLoading = true;
+
+    const formData = new FormData();
+    formData.append('description', description);
+
+    try {
+        const resp = await fetch('/leads/ai-filter', { method: 'POST', body: formData });
+        const data = await resp.json();
+
+        if (data.error) {
+            showToast(data.error, 'error');
+            return;
+        }
+
+        lastAIFilters = data.filters || {};
+        renderAIFilterPreview(lastAIFilters);
+        document.getElementById('ai-filter-results').classList.remove('hidden');
+        showToast('Filters generated successfully!', 'success');
+    } catch (e) {
+        showToast('Failed to generate filters: ' + e.message, 'error');
+    } finally {
+        if (alpineData) alpineData.aiLoading = false;
+    }
+}
+
+function renderAIFilterPreview(filters) {
+    const preview = document.getElementById('ai-filter-preview');
+    const hiddenInputs = document.getElementById('ai-hidden-inputs');
+    preview.innerHTML = '';
+    hiddenInputs.innerHTML = '';
+
+    const labelMap = {
+        personCountry: 'Person Country',
+        personState: 'Person State',
+        seniority: 'Seniority',
+        functional: 'Function',
+        personTitle: 'Job Title',
+        firstName: 'First Name',
+        lastName: 'Last Name',
+        industry: 'Industry',
+        industryKeywords: 'Industry Keywords',
+        companyEmployeeSize: 'Company Size',
+        revenue: 'Revenue',
+        fundingType: 'Funding Type',
+        fundingFromDate: 'Funding From',
+        fundingToDate: 'Funding To',
+        businessModel: 'Business Model',
+        companyCountry: 'Company Country',
+        companyState: 'Company State',
+        companyDomain: 'Company Domain',
+        contactEmailStatus: 'Email Status',
+        totalResults: 'Total Results',
+        includeEmails: 'Include Emails',
+    };
+
+    // Map Apify keys to form field names
+    const formFieldMap = {
+        personCountry: 'country',
+        personState: 'person_state',
+        seniority: 'seniority',
+        functional: 'functional',
+        personTitle: 'person_title',
+        firstName: 'first_name',
+        lastName: 'last_name',
+        industry: 'industry',
+        industryKeywords: 'industry_keywords',
+        companyEmployeeSize: 'company_size',
+        revenue: 'revenue',
+        fundingType: 'funding_type',
+        fundingFromDate: 'funding_from_date',
+        fundingToDate: 'funding_to_date',
+        businessModel: 'business_model',
+        companyCountry: 'company_country',
+        companyState: 'company_state',
+        companyDomain: 'company_domain',
+        contactEmailStatus: 'contact_email_status',
+        totalResults: 'total',
+    };
+
+    for (const [key, value] of Object.entries(filters)) {
+        const label = labelMap[key] || key;
+        const displayValue = Array.isArray(value) ? value.join(', ') : String(value);
+
+        // Preview row
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between py-1.5 px-3 bg-zinc-50 rounded-lg';
+        row.innerHTML = `
+            <span class="text-xs font-medium text-zinc-500">${label}</span>
+            <span class="text-xs text-zinc-900 font-medium">${displayValue}</span>
+        `;
+        preview.appendChild(row);
+
+        // Hidden form input
+        const formName = formFieldMap[key] || key;
+        if (Array.isArray(value)) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = formName;
+            input.value = value.join(', ');
+            hiddenInputs.appendChild(input);
+        } else if (typeof value === 'boolean') {
+            // Skip booleans for hidden inputs (includeEmails is always true)
+        } else {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = formName;
+            input.value = String(value);
+            hiddenInputs.appendChild(input);
+        }
+    }
+
+    // Always include emails
+    const emailInput = document.createElement('input');
+    emailInput.type = 'hidden';
+    emailInput.name = 'include_emails';
+    emailInput.value = 'on';
+    hiddenInputs.appendChild(emailInput);
+}
+
+function applyAIFilters() {
+    // Switch to manual filters tab and populate fields
+    const formFieldMap = {
+        personCountry: 'country',
+        personState: 'person_state',
+        personTitle: 'person_title',
+        firstName: 'first_name',
+        lastName: 'last_name',
+        industry: 'industry',
+        industryKeywords: 'industry_keywords',
+        fundingFromDate: 'funding_from_date',
+        fundingToDate: 'funding_to_date',
+        companyCountry: 'company_country',
+        companyState: 'company_state',
+        companyDomain: 'company_domain',
+        contactEmailStatus: 'contact_email_status',
+        totalResults: 'total',
+    };
+
+    const form = document.getElementById('fetch-form');
+
+    for (const [key, value] of Object.entries(lastAIFilters)) {
+        const formName = formFieldMap[key] || key;
+        const el = form.querySelector(`[name="${formName}"]`);
+        if (!el) continue;
+
+        if (el.tagName === 'SELECT' && el.multiple) {
+            const values = Array.isArray(value) ? value : [value];
+            Array.from(el.options).forEach(opt => {
+                opt.selected = values.includes(opt.value);
+            });
+        } else if (el.tagName === 'SELECT') {
+            el.value = Array.isArray(value) ? value[0] : String(value);
+        } else {
+            el.value = Array.isArray(value) ? value.join(', ') : String(value);
+        }
+    }
+
+    // Switch tab via Alpine v3
+    const modal = document.getElementById('fetch-modal');
+    const alpineEl = modal ? modal.querySelector('[x-data]') : document.querySelector('[x-data]');
+    if (alpineEl && alpineEl._x_dataStack) {
+        alpineEl._x_dataStack[0].tab = 'filters';
+    }
+    showToast('Filters applied! Review and submit.', 'info');
+}
+</script>
+{% endblock %}

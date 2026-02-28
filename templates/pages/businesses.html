@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Businesses — AI Based Email Marketing{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-zinc-400">/</span>
+<span class="text-zinc-700 font-medium">Businesses</span>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-semibold text-zinc-900 tracking-tight">Businesses</h1>
+            <p class="text-sm text-zinc-500 mt-0.5">Manage your business profiles for multi-tenant outreach.</p>
+        </div>
+        <a href="{{ url_for('business_new') }}"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors shadow-sm">
+            <iconify-icon icon="solar:add-circle-linear" width="16"></iconify-icon>
+            Add Business
+        </a>
+    </div>
+
+    <!-- Business Cards Grid -->
+    {% if rows and rows|length > 0 %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for biz in rows %}
+        <a href="{{ url_for('business_detail', business_id=biz.id) }}"
+           class="bg-white border border-zinc-200/80 rounded-xl p-5 hover:shadow-md hover:border-zinc-300 transition-all group">
+            <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-lg bg-gradient-to-tr from-violet-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-sm">
+                    {{ biz.name[:1]|upper if biz.name else 'B' }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 class="text-sm font-semibold text-zinc-900 group-hover:text-violet-700 transition-colors truncate">
+                        {{ biz.name or 'Unnamed Business' }}
+                    </h3>
+                    <p class="text-xs text-zinc-500 truncate">{{ biz.domain or biz.website_url or 'No domain' }}</p>
+                </div>
+                {% if current_business and current_business.id == biz.id %}
+                <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 text-[10px] font-medium rounded-full border border-emerald-200">Active</span>
+                {% endif %}
+            </div>
+
+            {% if biz.industry or biz.description %}
+            <div class="mt-3 space-y-1">
+                {% if biz.industry %}
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-zinc-100 text-zinc-600 text-[10px] rounded-full">
+                    <iconify-icon icon="solar:buildings-linear" width="10"></iconify-icon>
+                    {{ biz.industry }}
+                </span>
+                {% endif %}
+                {% if biz.description %}
+                <p class="text-xs text-zinc-500 line-clamp-2">{{ biz.description[:120] }}</p>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="mt-3 pt-3 border-t border-zinc-100 flex items-center gap-4 text-[10px] text-zinc-400">
+                <span>{{ biz.status|default('active')|title }}</span>
+                <span>Created {{ biz.created_at[:10] if biz.created_at else 'N/A' }}</span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- Empty State -->
+    <div class="bg-white border border-zinc-200/80 rounded-xl p-12 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mx-auto mb-4">
+            <iconify-icon icon="solar:buildings-linear" width="32" class="text-zinc-400"></iconify-icon>
+        </div>
+        <h3 class="text-sm font-semibold text-zinc-900 mb-1">No businesses yet</h3>
+        <p class="text-xs text-zinc-500 mb-4 max-w-sm mx-auto">
+            Add your first business to start organizing your outreach by company.
+            Just paste a website URL and AI will extract the details.
+        </p>
+        <a href="{{ url_for('business_new') }}"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors">
+            <iconify-icon icon="solar:magic-stick-linear" width="16"></iconify-icon>
+            Add Business with AI
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+

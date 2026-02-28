@@ -1,0 +1,61 @@
+{# HTMX partial: leads table body (for search/filter updates) #}
+<tbody class="divide-y divide-zinc-50">
+    {% for lead in rows %}
+    <tr class="hover:bg-zinc-50/50 transition-colors group">
+        <td class="py-2 px-4">
+            <input type="checkbox" name="lead_ids" value="{{ lead.id }}" class="lead-checkbox rounded border-zinc-300" onchange="updateBulkBar()">
+        </td>
+        <td class="py-2 px-4">
+            <a href="/leads/{{ lead.id }}" class="font-medium text-zinc-900 hover:text-blue-600 transition-colors">
+                {{ lead.full_name or (lead.first_name ~ ' ' ~ lead.last_name) or '—' }}
+            </a>
+        </td>
+        <td class="py-2 px-4">
+            {% if lead.email %}
+            <span class="text-zinc-600 cursor-pointer hover:text-zinc-900" onclick="navigator.clipboard.writeText('{{ lead.email }}'); showToast('Email copied!')">
+                {{ lead.email }}
+                {% if lead.email_status == 'verified' %}
+                <iconify-icon icon="solar:verified-check-bold" width="14" class="text-emerald-500 ml-0.5"></iconify-icon>
+                {% endif %}
+            </span>
+            {% else %}
+            <span class="text-zinc-300">—</span>
+            {% endif %}
+        </td>
+        <td class="py-2 px-4 text-zinc-600">{{ lead.position or '—' }}</td>
+        <td class="py-2 px-4 text-zinc-600">{{ lead.org_name or '—' }}</td>
+        <td class="py-2 px-4 text-zinc-600">{{ lead.country or '—' }}</td>
+        <td class="py-2 px-4">
+            {% set score = lead.score|int %}
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                {% if score >= 70 %}bg-emerald-50 text-emerald-700
+                {% elif score >= 40 %}bg-amber-50 text-amber-700
+                {% else %}bg-red-50 text-red-700{% endif %}">
+                {{ score }}
+            </span>
+        </td>
+        <td class="py-2 px-4">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                {% if lead.status == 'new' %}bg-blue-50 text-blue-700
+                {% elif lead.status == 'enriched' %}bg-violet-50 text-violet-700
+                {% elif lead.status == 'contacted' %}bg-amber-50 text-amber-700
+                {% elif lead.status == 'replied' %}bg-emerald-50 text-emerald-700
+                {% elif lead.status == 'converted' %}bg-green-50 text-green-700
+                {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                {{ lead.status|title }}
+            </span>
+        </td>
+        <td class="py-2 px-4">
+            <span class="text-xs text-zinc-400">{{ lead.source|replace('_', ' ')|title if lead.source else '—' }}</span>
+        </td>
+    </tr>
+    {% else %}
+    <tr>
+        <td colspan="9" class="py-16 text-center">
+            <iconify-icon icon="solar:users-group-rounded-linear" width="40" class="text-zinc-300"></iconify-icon>
+            <p class="text-sm text-zinc-400 mt-3">No leads match your search.</p>
+        </td>
+    </tr>
+    {% endfor %}
+</tbody>
+
