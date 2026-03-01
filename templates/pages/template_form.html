@@ -1,0 +1,510 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if template else 'New' }} Template — Email Design Studio{% endblock %}
+
+{% block extra_head %}
+<!-- CodeMirror 6 via CDN -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@codemirror/view@6/dist/index.css">
+<style>
+    .cm-editor { height: 100%; font-size: 13px; }
+    .cm-editor .cm-content { font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+    .cm-editor .cm-gutters { background: #fafafa; border-right: 1px solid #e5e7eb; }
+    .preview-frame { border: none; width: 100%; height: 100%; background: white; }
+    .device-desktop { width: 600px; }
+    .device-tablet { width: 480px; }
+    .device-mobile { width: 320px; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<span class="text-zinc-400">/</span>
+<a href="{{ url_for('templates_list') }}" class="text-zinc-500 hover:text-zinc-700">Templates</a>
+<span class="text-zinc-400">/</span>
+<span class="text-zinc-700 font-medium">{{ 'Edit' if template else 'New' }} — Design Studio</span>
+{% endblock %}
+
+{% block content %}
+<div x-data="emailStudio()" class="space-y-4">
+    <!-- Header Bar -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <h1 class="text-lg font-semibold text-zinc-900 tracking-tight">
+                <iconify-icon icon="solar:palette-linear" width="20" class="text-violet-500 mr-1"></iconify-icon>
+                Email Design Studio
+            </h1>
+            <span class="px-2 py-0.5 text-[10px] font-medium rounded-full"
+                  :class="editorMode === 'mjml' ? 'bg-violet-100 text-violet-700' : 'bg-zinc-100 text-zinc-600'"
+                  x-text="editorMode.toUpperCase()"></span>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- AI Generate Button -->
+            <button @click="showAiGenerate = true"
+                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-violet-700 bg-violet-50 border border-violet-200 rounded-lg hover:bg-violet-100 transition-colors">
+                <iconify-icon icon="solar:magic-stick-linear" width="14"></iconify-icon>
+                AI Generate
+            </button>
+            <!-- Mode Toggle -->
+            <div class="flex items-center bg-zinc-100 rounded-lg p-0.5">
+                <button @click="editorMode = 'html'" class="px-3 py-1 text-xs rounded-md transition-colors"
+                        :class="editorMode === 'html' ? 'bg-white shadow-sm text-zinc-900 font-medium' : 'text-zinc-500'">HTML</button>
+                <button @click="editorMode = 'mjml'" class="px-3 py-1 text-xs rounded-md transition-colors"
+                        :class="editorMode === 'mjml' ? 'bg-white shadow-sm text-zinc-900 font-medium' : 'text-zinc-500'">MJML</button>
+            </div>
+        </div>
+    </div>
+
+    <form action="{{ url_for('template_edit', template_id=template.id) if template else url_for('template_new') }}"
+          method="POST" id="templateForm">
+        <!-- Template Meta -->
+        <div class="bg-white border border-zinc-200/80 rounded-xl p-4 mb-4">
+            <div class="grid grid-cols-4 gap-4">
+                <div>
+                    <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Name</label>
+                    <input type="text" name="name" value="{{ template.name if template else '' }}" required
+                           class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none"
+                           placeholder="Template name">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Subject</label>
+                    <input type="text" name="subject" value="{{ template.subject if template else '' }}"
+                           class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none"
+                           placeholder="Email subject with {% raw %}{{first_name}}{% endraw %} variables">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Category</label>
+                    <select name="category"
+                            class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none bg-white">
+                        {% for cat in ['custom', 'cold_outreach', 'follow_up', 'nurture', 'announcement', 'event'] %}
+                        <option value="{{ cat }}" {{ 'selected' if template and template.category == cat else '' }}>{{ cat|replace('_', ' ')|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Type</label>
+                    <input type="hidden" name="template_type" :value="editorMode">
+                    <span class="inline-flex items-center px-3 py-2 text-sm text-zinc-500 bg-zinc-50 border border-zinc-200 rounded-lg w-full"
+                          x-text="editorMode === 'mjml' ? 'MJML (compiled)' : 'HTML (direct)'"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Editor Area -->
+        <div class="grid grid-cols-2 gap-4" style="height: 500px;">
+            <!-- Left: Code Editor -->
+            <div class="bg-white border border-zinc-200/80 rounded-xl overflow-hidden flex flex-col">
+                <div class="flex items-center justify-between px-4 py-2 border-b border-zinc-100 bg-zinc-50/50">
+                    <span class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider" x-text="editorMode === 'mjml' ? 'MJML Editor' : 'HTML Editor'"></span>
+                    <div class="flex items-center gap-2">
+                        <!-- Variable Insert -->
+                        <div x-data="{ varOpen: false }" class="relative">
+                            <button type="button" @click="varOpen = !varOpen" @click.away="varOpen = false"
+                                    class="inline-flex items-center gap-1 px-2 py-1 text-[10px] text-zinc-500 hover:text-zinc-700 bg-zinc-100 rounded transition-colors">
+                                <iconify-icon icon="solar:code-linear" width="12"></iconify-icon>
+                                Variables
+                            </button>
+                            <div x-show="varOpen" x-transition
+                                 class="absolute right-0 top-full mt-1 bg-white border border-zinc-200 rounded-lg shadow-lg z-50 py-1 w-48 max-h-48 overflow-y-auto">
+                                {% for var in variables %}
+                                <button type="button" @click="insertVariable('{{ var }}'); varOpen = false"
+                                        class="w-full text-left px-3 py-1 text-xs text-zinc-600 hover:bg-zinc-50 transition-colors font-mono">
+                                    {% raw %}{{{% endraw %}{{ var }}{% raw %}}}{% endraw %}
+                                </button>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <!-- AI Section -->
+                        <button type="button" @click="showAiSection = true"
+                                class="inline-flex items-center gap-1 px-2 py-1 text-[10px] text-violet-600 hover:text-violet-700 bg-violet-50 rounded transition-colors">
+                            <iconify-icon icon="solar:magic-stick-linear" width="12"></iconify-icon>
+                            AI Section
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-auto">
+                    <!-- HTML Editor -->
+                    <div x-show="editorMode === 'html'">
+                        <textarea name="html_body" id="htmlEditor"
+                                  class="w-full h-full p-4 font-mono text-xs text-zinc-800 resize-none outline-none border-none"
+                                  style="min-height: 440px;"
+                                  @input="updatePreview()"
+                                  placeholder="Write your HTML email here...">{{ template.html_body if template else '' }}</textarea>
+                    </div>
+                    <!-- MJML Editor -->
+                    <div x-show="editorMode === 'mjml'">
+                        <textarea name="mjml_body" id="mjmlEditor"
+                                  class="w-full h-full p-4 font-mono text-xs text-zinc-800 resize-none outline-none border-none"
+                                  style="min-height: 440px;"
+                                  @input="debouncedCompile()"
+                                  placeholder="Write your MJML here...">{{ template.mjml_body if template else '<mjml>\n  <mj-body>\n    <mj-section>\n      <mj-column>\n        <mj-text>Hello {{first_name}},</mj-text>\n      </mj-column>\n    </mj-section>\n  </mj-body>\n</mjml>' }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Live Preview -->
+            <div class="bg-white border border-zinc-200/80 rounded-xl overflow-hidden flex flex-col">
+                <div class="flex items-center justify-between px-4 py-2 border-b border-zinc-100 bg-zinc-50/50">
+                    <span class="text-[10px] font-medium text-zinc-500 uppercase tracking-wider">Live Preview</span>
+                    <!-- Device Tabs -->
+                    <div class="flex items-center gap-1 bg-zinc-100 rounded-lg p-0.5">
+                        <button type="button" @click="previewDevice = 'desktop'"
+                                class="p-1 rounded transition-colors"
+                                :class="previewDevice === 'desktop' ? 'bg-white shadow-sm' : 'text-zinc-400 hover:text-zinc-600'">
+                            <iconify-icon icon="solar:monitor-linear" width="14"></iconify-icon>
+                        </button>
+                        <button type="button" @click="previewDevice = 'tablet'"
+                                class="p-1 rounded transition-colors"
+                                :class="previewDevice === 'tablet' ? 'bg-white shadow-sm' : 'text-zinc-400 hover:text-zinc-600'">
+                            <iconify-icon icon="solar:tablet-linear" width="14"></iconify-icon>
+                        </button>
+                        <button type="button" @click="previewDevice = 'mobile'"
+                                class="p-1 rounded transition-colors"
+                                :class="previewDevice === 'mobile' ? 'bg-white shadow-sm' : 'text-zinc-400 hover:text-zinc-600'">
+                            <iconify-icon icon="solar:smartphone-linear" width="14"></iconify-icon>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 overflow-auto bg-zinc-50 flex items-start justify-center p-4">
+                    <div class="transition-all duration-300 bg-white shadow-lg rounded-lg overflow-hidden"
+                         :class="{
+                             'w-full max-w-[600px]': previewDevice === 'desktop',
+                             'w-[480px]': previewDevice === 'tablet',
+                             'w-[320px]': previewDevice === 'mobile'
+                         }">
+                        <iframe id="previewFrame" class="preview-frame" style="min-height: 400px;"
+                                srcdoc="<p style='padding:20px;color:#999;font-size:13px;'>Preview will appear here...</p>"></iframe>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plain Text + Section Prompts -->
+        <div class="grid grid-cols-2 gap-4 mt-4">
+            <div class="bg-white border border-zinc-200/80 rounded-xl p-4">
+                <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2">Plain Text Version</label>
+                <textarea name="text_body" rows="6"
+                          class="w-full px-3 py-2 text-xs font-mono border border-zinc-200 rounded-lg focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-400 outline-none resize-none"
+                          placeholder="Plain text fallback...">{{ template.text_body if template else '' }}</textarea>
+            </div>
+            <div class="bg-white border border-zinc-200/80 rounded-xl p-4">
+                <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2">
+                    AI Section Prompts
+                    <span class="text-zinc-400 font-normal normal-case">(filled per-lead at draft time)</span>
+                </label>
+                <div class="space-y-2" id="sectionPrompts">
+                    <template x-for="(prompt, idx) in sectionPrompts" :key="idx">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] text-zinc-400 w-4" x-text="idx + 1"></span>
+                            <input type="text" :name="'section_prompt_' + idx" x-model="prompt.prompt"
+                                   class="flex-1 px-3 py-1.5 text-xs border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none"
+                                   placeholder="e.g. Write a personalized opening about their company">
+                            <select x-model="prompt.type" class="px-2 py-1.5 text-xs border border-zinc-200 rounded-lg bg-white">
+                                <option value="ai_prompt">AI Prompt</option>
+                                <option value="variable">Variable</option>
+                                <option value="static">Static</option>
+                            </select>
+                            <button type="button" @click="sectionPrompts.splice(idx, 1)"
+                                    class="p-1 text-zinc-400 hover:text-red-500 transition-colors">
+                                <iconify-icon icon="solar:close-circle-linear" width="14"></iconify-icon>
+                            </button>
+                        </div>
+                    </template>
+                </div>
+                <button type="button" @click="sectionPrompts.push({prompt: '', type: 'ai_prompt'})"
+                        class="mt-2 inline-flex items-center gap-1 px-2 py-1 text-[10px] text-violet-600 hover:text-violet-700 transition-colors">
+                    <iconify-icon icon="solar:add-circle-linear" width="12"></iconify-icon>
+                    Add Section Prompt
+                </button>
+                <input type="hidden" name="ai_section_prompts_json" :value="JSON.stringify(sectionPrompts)">
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center justify-between mt-4">
+            <a href="{{ url_for('templates_list') }}"
+               class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors">Cancel</a>
+            <div class="flex items-center gap-2">
+                {% if template %}
+                <a href="{{ url_for('template_preview', template_id=template.id) }}"
+                   class="inline-flex items-center gap-2 px-4 py-2 text-sm text-zinc-600 border border-zinc-200 rounded-lg hover:bg-zinc-50 transition-colors">
+                    <iconify-icon icon="solar:eye-linear" width="16"></iconify-icon>
+                    Full Preview
+                </a>
+                {% endif %}
+                <button type="submit"
+                        class="inline-flex items-center gap-2 px-5 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 transition-colors shadow-sm">
+                    <iconify-icon icon="solar:diskette-linear" width="16"></iconify-icon>
+                    {{ 'Update' if template else 'Create' }} Template
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Block Library Drawer -->
+    <div x-show="showBlockLibrary" x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="translate-x-full" x-transition:enter-end="translate-x-0"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="translate-x-0" x-transition:leave-end="translate-x-full"
+         class="fixed right-0 top-0 h-full w-80 bg-white border-l border-zinc-200 shadow-xl z-50 overflow-y-auto">
+        <div class="p-4">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-sm font-semibold text-zinc-900">Block Library</h3>
+                <button @click="showBlockLibrary = false" class="p-1 text-zinc-400 hover:text-zinc-600">
+                    <iconify-icon icon="solar:close-circle-linear" width="18"></iconify-icon>
+                </button>
+            </div>
+            <div class="space-y-3">
+                {% for block in template_blocks %}
+                <div class="border border-zinc-200 rounded-lg p-3 hover:border-violet-300 hover:bg-violet-50/30 cursor-pointer transition-all"
+                     @click="insertBlock('{{ block.mjml_content|default(block.html_content, '')|e }}')">
+                    <div class="flex items-center gap-2 mb-1">
+                        <iconify-icon icon="solar:widget-linear" width="14" class="text-violet-500"></iconify-icon>
+                        <span class="text-xs font-medium text-zinc-900">{{ block.name }}</span>
+                    </div>
+                    <p class="text-[10px] text-zinc-500">{{ block.description or block.block_type }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Generate Modal -->
+    <div x-show="showAiGenerate" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showAiGenerate = false">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6">
+            <h3 class="text-sm font-semibold text-zinc-900 mb-4 flex items-center gap-2">
+                <iconify-icon icon="solar:magic-stick-linear" width="18" class="text-violet-500"></iconify-icon>
+                AI Template Generator
+            </h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1">Describe your email</label>
+                    <textarea x-model="aiDescription" rows="3"
+                              class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none resize-none"
+                              placeholder="e.g. A cold outreach email for SaaS founders about our analytics tool"></textarea>
+                </div>
+                <div class="flex items-center gap-3">
+                    <label class="text-xs text-zinc-600">Format:</label>
+                    <label class="flex items-center gap-1.5 text-xs">
+                        <input type="radio" x-model="aiFormat" value="html" class="text-zinc-900"> HTML
+                    </label>
+                    <label class="flex items-center gap-1.5 text-xs">
+                        <input type="radio" x-model="aiFormat" value="mjml" class="text-zinc-900"> MJML
+                    </label>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="button" @click="showAiGenerate = false"
+                        class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900">Cancel</button>
+                <button type="button" @click="generateWithAi()" :disabled="aiLoading"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50">
+                    <iconify-icon x-show="!aiLoading" icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                    <iconify-icon x-show="aiLoading" icon="solar:refresh-linear" width="16" class="animate-spin"></iconify-icon>
+                    <span x-text="aiLoading ? 'Generating...' : 'Generate'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Section Modal -->
+    <div x-show="showAiSection" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showAiSection = false">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6">
+            <h3 class="text-sm font-semibold text-zinc-900 mb-4 flex items-center gap-2">
+                <iconify-icon icon="solar:magic-stick-linear" width="18" class="text-violet-500"></iconify-icon>
+                AI Section Content
+            </h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1">What should this section say?</label>
+                    <textarea x-model="aiSectionPrompt" rows="3"
+                              class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none resize-none"
+                              placeholder="e.g. Write a compelling opening paragraph about how our tool saves time"></textarea>
+                </div>
+                <div x-show="aiSectionResult" class="bg-zinc-50 border border-zinc-200 rounded-lg p-3">
+                    <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Generated Content</label>
+                    <p class="text-xs text-zinc-700 whitespace-pre-wrap" x-text="aiSectionResult"></p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-4">
+                <button type="button" @click="showAiSection = false"
+                        class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900">Cancel</button>
+                <button type="button" x-show="aiSectionResult" @click="insertAiSection(); showAiSection = false"
+                        class="px-4 py-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100">
+                    Insert into Editor
+                </button>
+                <button type="button" @click="generateSection()" :disabled="aiSectionLoading"
+                        class="inline-flex items-center gap-2 px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50">
+                    <span x-text="aiSectionLoading ? 'Generating...' : 'Generate'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function emailStudio() {
+    return {
+        editorMode: '{{ template.template_type if template and template.template_type == "mjml" else "html" }}',
+        previewDevice: 'desktop',
+        showBlockLibrary: false,
+        showAiGenerate: false,
+        showAiSection: false,
+        aiDescription: '',
+        aiFormat: 'html',
+        aiLoading: false,
+        aiSectionPrompt: '',
+        aiSectionResult: '',
+        aiSectionLoading: false,
+        sectionPrompts: {{ (template.ai_section_prompts_json if template and template.ai_section_prompts_json else '[]')|safe }},
+        compileTimeout: null,
+
+        init() {
+            this.$nextTick(() => this.updatePreview());
+        },
+
+        updatePreview() {
+            const html = document.getElementById('htmlEditor')?.value || '';
+            const frame = document.getElementById('previewFrame');
+            if (frame && html) {
+                frame.srcdoc = html;
+            }
+        },
+
+        debouncedCompile() {
+            clearTimeout(this.compileTimeout);
+            this.compileTimeout = setTimeout(() => this.compileMjml(), 800);
+        },
+
+        async compileMjml() {
+            const mjml = document.getElementById('mjmlEditor')?.value || '';
+            if (!mjml.trim()) return;
+
+            try {
+                const resp = await fetch('/templates/compile-mjml', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({mjml: mjml})
+                });
+                const data = await resp.json();
+                if (data.html) {
+                    const frame = document.getElementById('previewFrame');
+                    if (frame) frame.srcdoc = data.html;
+                    // Also update hidden html_body
+                    const htmlEditor = document.getElementById('htmlEditor');
+                    if (htmlEditor) htmlEditor.value = data.html;
+                }
+            } catch (e) {
+                console.error('MJML compile error:', e);
+            }
+        },
+
+        insertVariable(varName) {
+            const editor = this.editorMode === 'mjml'
+                ? document.getElementById('mjmlEditor')
+                : document.getElementById('htmlEditor');
+            if (editor) {
+                const start = editor.selectionStart;
+                const end = editor.selectionEnd;
+                const text = editor.value;
+                editor.value = text.substring(0, start) + '{{' + varName + '}}' + text.substring(end);
+                editor.focus();
+                editor.selectionStart = editor.selectionEnd = start + varName.length + 4;
+                this.updatePreview();
+            }
+        },
+
+        insertBlock(content) {
+            const editor = this.editorMode === 'mjml'
+                ? document.getElementById('mjmlEditor')
+                : document.getElementById('htmlEditor');
+            if (editor) {
+                const start = editor.selectionStart;
+                const text = editor.value;
+                editor.value = text.substring(0, start) + '\n' + content + '\n' + text.substring(start);
+                editor.focus();
+                this.showBlockLibrary = false;
+                if (this.editorMode === 'mjml') {
+                    this.debouncedCompile();
+                } else {
+                    this.updatePreview();
+                }
+            }
+        },
+
+        insertAiSection() {
+            const editor = this.editorMode === 'mjml'
+                ? document.getElementById('mjmlEditor')
+                : document.getElementById('htmlEditor');
+            if (editor && this.aiSectionResult) {
+                const content = this.editorMode === 'mjml'
+                    ? `<mj-text>${this.aiSectionResult}</mj-text>`
+                    : `<p>${this.aiSectionResult}</p>`;
+                const start = editor.selectionStart;
+                const text = editor.value;
+                editor.value = text.substring(0, start) + '\n' + content + '\n' + text.substring(start);
+                this.aiSectionResult = '';
+                if (this.editorMode === 'mjml') {
+                    this.debouncedCompile();
+                } else {
+                    this.updatePreview();
+                }
+            }
+        },
+
+        async generateWithAi() {
+            if (!this.aiDescription.trim()) return;
+            this.aiLoading = true;
+            try {
+                const resp = await fetch('/templates/ai-generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({description: this.aiDescription, template_type: this.aiFormat})
+                });
+                const data = await resp.json();
+                if (data.name) {
+                    document.querySelector('input[name="name"]').value = data.name;
+                }
+                if (data.subject) {
+                    document.querySelector('input[name="subject"]').value = data.subject;
+                }
+                if (this.aiFormat === 'mjml' && data.mjml_body) {
+                    document.getElementById('mjmlEditor').value = data.mjml_body;
+                    this.editorMode = 'mjml';
+                    this.debouncedCompile();
+                } else if (data.html_body) {
+                    document.getElementById('htmlEditor').value = data.html_body;
+                    this.editorMode = 'html';
+                    this.updatePreview();
+                }
+                if (data.text_body) {
+                    document.querySelector('textarea[name="text_body"]').value = data.text_body;
+                }
+                this.showAiGenerate = false;
+                if (typeof showToast === 'function') showToast('Template generated by AI!', 'success');
+            } catch (e) {
+                console.error('AI generate error:', e);
+                if (typeof showToast === 'function') showToast('AI generation failed', 'error');
+            } finally {
+                this.aiLoading = false;
+            }
+        },
+
+        async generateSection() {
+            if (!this.aiSectionPrompt.trim()) return;
+            this.aiSectionLoading = true;
+            try {
+                const resp = await fetch('/templates/ai-section', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({prompt: this.aiSectionPrompt})
+                });
+                const data = await resp.json();
+                this.aiSectionResult = data.content || 'No content generated';
+            } catch (e) {
+                console.error('AI section error:', e);
+                this.aiSectionResult = 'Error generating content';
+            } finally {
+                this.aiSectionLoading = false;
+            }
+        }
+    };
+}
+</script>
+{% endblock %}

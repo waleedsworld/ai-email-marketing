@@ -1,0 +1,603 @@
+{% extends "base.html" %}
+{% block title %}Templates — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="templatesPage()">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Templates</h1>
+            <p class="text-sm text-zinc-500 mt-1">Design, browse, and manage email templates</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- AI Create Button -->
+            <button @click="showAiCreate = true"
+                    class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                <iconify-icon icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                AI Create
+            </button>
+            <a href="/templates/new" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                <iconify-icon icon="solar:add-circle-linear" width="16"></iconify-icon>
+                Manual Create
+            </a>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-zinc-200">
+        <nav class="flex gap-6 -mb-px">
+            <button @click="activeTab = 'my'" class="pb-3 text-sm font-medium border-b-2 transition-colors"
+                    :class="activeTab === 'my' ? 'border-zinc-900 text-zinc-900' : 'border-transparent text-zinc-400 hover:text-zinc-600'">
+                <iconify-icon icon="solar:copy-linear" width="14" class="mr-1"></iconify-icon>
+                My Templates
+                <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500">{{ total }}</span>
+            </button>
+            <button @click="activeTab = 'library'" class="pb-3 text-sm font-medium border-b-2 transition-colors"
+                    :class="activeTab === 'library' ? 'border-violet-600 text-violet-700' : 'border-transparent text-zinc-400 hover:text-zinc-600'">
+                <iconify-icon icon="solar:gallery-minimalistic-linear" width="14" class="mr-1"></iconify-icon>
+                Email Library
+                <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-violet-100 text-violet-600">{{ library_templates|length }}</span>
+            </button>
+            <button @click="activeTab = 'blocks'" class="pb-3 text-sm font-medium border-b-2 transition-colors"
+                    :class="activeTab === 'blocks' ? 'border-blue-600 text-blue-700' : 'border-transparent text-zinc-400 hover:text-zinc-600'">
+                <iconify-icon icon="solar:widget-linear" width="14" class="mr-1"></iconify-icon>
+                MJML Blocks
+                <span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-600">{{ template_blocks|length }}</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  Tab 1: My Templates                       -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div x-show="activeTab === 'my'" x-transition>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for tmpl in rows %}
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card hover:shadow-card-hover transition-shadow group overflow-hidden">
+                <!-- Preview Thumbnail -->
+                <div class="h-32 bg-zinc-50 border-b border-zinc-100 overflow-hidden relative">
+                    <iframe srcdoc="{{ tmpl.html_body[:2000]|e if tmpl.html_body else '<div style=&quot;padding:40px;text-align:center;color:#999;font-size:13px;&quot;>No preview</div>' }}"
+                            class="w-full h-full pointer-events-none" style="transform: scale(0.5); transform-origin: top left; width: 200%; height: 200%;"></iframe>
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-white/20"></div>
+                    {% if tmpl.template_type == 'mjml' %}
+                    <span class="absolute top-2 right-2 text-[9px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 font-medium">MJML</span>
+                    {% endif %}
+                </div>
+                <div class="p-4">
+                    <div class="flex items-start justify-between mb-2">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-sm font-medium text-zinc-900 truncate">{{ tmpl.name or 'Untitled' }}</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5 truncate">{{ tmpl.subject[:60] if tmpl.subject else '(No subject)' }}</p>
+                        </div>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded ml-2 shrink-0
+                            {% if tmpl.category == 'cold_outreach' %}bg-blue-50 text-blue-700
+                            {% elif tmpl.category == 'follow_up' %}bg-amber-50 text-amber-700
+                            {% elif tmpl.category == 'nurture' %}bg-emerald-50 text-emerald-700
+                            {% elif tmpl.category == 'announcement' %}bg-rose-50 text-rose-700
+                            {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                            {{ tmpl.category|replace('_', ' ')|title if tmpl.category else 'Custom' }}
+                        </span>
+                    </div>
+
+                    {% if tmpl.variables_used %}
+                    <div class="flex flex-wrap gap-1 mb-3">
+                        {% for var in tmpl.variables_used.split(',')[:4] %}
+                        <span class="text-[9px] px-1 py-0.5 rounded bg-zinc-100 text-zinc-500 font-mono">{% raw %}{{{% endraw %}{{ var }}{% raw %}}}{% endraw %}</span>
+                        {% endfor %}
+                        {% if tmpl.variables_used.split(',')|length > 4 %}
+                        <span class="text-[9px] text-zinc-400">+{{ tmpl.variables_used.split(',')|length - 4 }}</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <div class="flex items-center gap-2 pt-3 border-t border-zinc-100">
+                        <a href="/templates/{{ tmpl.id }}/edit" class="px-3 py-1.5 bg-zinc-100 text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1">
+                            <iconify-icon icon="solar:pen-linear" width="12"></iconify-icon> Edit
+                        </a>
+                        <a href="/templates/{{ tmpl.id }}/preview" class="px-3 py-1.5 bg-zinc-100 text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1">
+                            <iconify-icon icon="solar:eye-linear" width="12"></iconify-icon> Preview
+                        </a>
+                        <form method="POST" action="/templates/{{ tmpl.id }}/delete" class="ml-auto" onsubmit="return confirm('Delete this template?')">
+                            <button type="submit" class="p-1.5 text-zinc-400 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100">
+                                <iconify-icon icon="solar:trash-bin-minimalistic-linear" width="14"></iconify-icon>
+                            </button>
+                        </form>
+                    </div>
+                    <p class="text-[10px] text-zinc-400 mt-2">{{ tmpl.created_at[:10] if tmpl.created_at else '' }}</p>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center py-16">
+                <iconify-icon icon="solar:copy-linear" width="40" class="text-zinc-300"></iconify-icon>
+                <p class="text-sm text-zinc-400 mt-3">No templates yet</p>
+                <p class="text-xs text-zinc-400 mt-1">Create one manually, use AI, or clone from the Email Library</p>
+                <div class="flex items-center justify-center gap-3 mt-4">
+                    <button @click="showAiCreate = true" class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors flex items-center gap-2">
+                        <iconify-icon icon="solar:magic-stick-linear" width="16"></iconify-icon> AI Create
+                    </button>
+                    <button @click="activeTab = 'library'" class="px-4 py-2 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors">
+                        Browse Library
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  Tab 2: Email Library (Pre-designed)       -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div x-show="activeTab === 'library'" x-transition>
+        <!-- Category Filter -->
+        <div class="flex items-center gap-2 mb-4">
+            <button @click="libFilter = 'all'" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                    :class="libFilter === 'all' ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'">All</button>
+            <button @click="libFilter = 'cold_outreach'" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                    :class="libFilter === 'cold_outreach' ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-700 hover:bg-blue-100'">Cold Outreach</button>
+            <button @click="libFilter = 'follow_up'" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                    :class="libFilter === 'follow_up' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'">Follow-Up</button>
+            <button @click="libFilter = 'nurture'" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                    :class="libFilter === 'nurture' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'">Nurture</button>
+            <button @click="libFilter = 'announcement'" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                    :class="libFilter === 'announcement' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'">Announcement</button>
+            <button @click="libFilter = 'event'" class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors"
+                    :class="libFilter === 'event' ? 'bg-purple-600 text-white' : 'bg-purple-50 text-purple-700 hover:bg-purple-100'">Event</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for lt in library_templates %}
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card hover:shadow-card-hover hover:border-violet-200 transition-all group overflow-hidden"
+                 x-show="libFilter === 'all' || libFilter === '{{ lt.category }}'">
+                <!-- Preview Thumbnail -->
+                <div class="h-36 bg-zinc-50 border-b border-zinc-100 overflow-hidden relative">
+                    <iframe srcdoc="{{ lt.html_body[:2000]|e if lt.html_body else '<div style=&quot;padding:40px;text-align:center;color:#999;font-size:13px;&quot;>Preview</div>' }}"
+                            class="w-full h-full pointer-events-none" style="transform: scale(0.5); transform-origin: top left; width: 200%; height: 200%;"></iframe>
+                    <div class="absolute top-2 left-2 flex items-center gap-1">
+                        {% if lt.template_type == 'mjml' %}
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-700 font-medium">MJML</span>
+                        {% else %}
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-600 font-medium">HTML</span>
+                        {% endif %}
+                    </div>
+                    <div class="absolute top-2 right-2">
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/90 text-zinc-600 font-medium shadow-sm">
+                            <iconify-icon icon="solar:gallery-minimalistic-linear" width="10" class="mr-0.5"></iconify-icon>
+                            Library
+                        </span>
+                    </div>
+                </div>
+                <div class="p-4">
+                    <div class="flex items-start justify-between mb-1">
+                        <h3 class="text-sm font-medium text-zinc-900">{{ lt.name }}</h3>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded ml-2 shrink-0
+                            {% if lt.category == 'cold_outreach' %}bg-blue-50 text-blue-700
+                            {% elif lt.category == 'follow_up' %}bg-amber-50 text-amber-700
+                            {% elif lt.category == 'nurture' %}bg-emerald-50 text-emerald-700
+                            {% elif lt.category == 'announcement' %}bg-rose-50 text-rose-700
+                            {% elif lt.category == 'event' %}bg-purple-50 text-purple-700
+                            {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                            {{ lt.category|replace('_', ' ')|title }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-zinc-500 mb-1">{{ lt.subject }}</p>
+                    <p class="text-[10px] text-zinc-400 mb-3">{{ lt.description or '' }}</p>
+
+                    <div class="flex items-center gap-2 pt-3 border-t border-zinc-100">
+                        <form method="POST" action="/templates/library/clone/{{ lt.id }}">
+                            <button type="submit" class="px-3 py-1.5 bg-violet-600 text-white text-xs font-medium rounded-lg hover:bg-violet-700 active:scale-95 transition-all flex items-center gap-1">
+                                <iconify-icon icon="solar:copy-linear" width="12"></iconify-icon>
+                                Use Template
+                            </button>
+                        </form>
+                        <button @click="previewLibraryTemplate('{{ lt.id }}')"
+                                class="px-3 py-1.5 bg-zinc-100 text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1">
+                            <iconify-icon icon="solar:eye-linear" width="12"></iconify-icon>
+                            Preview
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center py-16">
+                <iconify-icon icon="solar:gallery-minimalistic-linear" width="40" class="text-zinc-300"></iconify-icon>
+                <p class="text-sm text-zinc-400 mt-3">Email library is empty</p>
+                <p class="text-xs text-zinc-400 mt-1">Seed the library from settings or create templates with AI</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  Tab 3: MJML Blocks                        -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div x-show="activeTab === 'blocks'" x-transition>
+        <div class="flex items-center justify-between mb-4">
+            <p class="text-sm text-zinc-500">Reusable MJML components you can drag into the Email Design Studio</p>
+            <button @click="showAddBlock = true"
+                    class="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 active:scale-95 transition-all flex items-center gap-1.5">
+                <iconify-icon icon="solar:add-circle-linear" width="14"></iconify-icon>
+                Add Block
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {% for block in template_blocks %}
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card hover:shadow-card-hover hover:border-blue-200 transition-all group p-5">
+                <div class="flex items-start justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        {% set block_type_icons = {
+                            'header': 'solar:text-bold-linear',
+                            'cta': 'solar:cursor-linear',
+                            'testimonial': 'solar:chat-round-dots-linear',
+                            'signature': 'solar:pen-new-square-linear',
+                            'layout': 'solar:widget-2-linear',
+                            'social': 'solar:share-linear',
+                            'image': 'solar:gallery-linear',
+                            'divider': 'solar:minus-linear',
+                            'spacer': 'solar:maximize-linear'
+                        } %}
+                        <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <iconify-icon icon="{{ block_type_icons.get(block.block_type, 'solar:widget-linear') }}" width="16"></iconify-icon>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-medium text-zinc-900">{{ block.name }}</h3>
+                            <span class="text-[10px] text-zinc-400">{{ block.block_type }}</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-xs text-zinc-500 mb-3">{{ block.description or 'No description' }}</p>
+
+                <!-- MJML Preview -->
+                <div class="bg-zinc-50 rounded-lg p-3 mb-3 max-h-24 overflow-hidden relative">
+                    <pre class="text-[10px] text-zinc-600 font-mono whitespace-pre-wrap leading-relaxed">{{ (block.mjml_content or block.html_content or '')[:300] }}</pre>
+                    <div class="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-zinc-50 to-transparent"></div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button @click="copyBlockCode('{{ block.id }}')"
+                            class="px-3 py-1.5 bg-zinc-100 text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1">
+                        <iconify-icon icon="solar:copy-linear" width="12"></iconify-icon> Copy
+                    </button>
+                    <form method="POST" action="/templates/blocks/delete/{{ block.id }}" class="ml-auto" onsubmit="return confirm('Delete this block?')">
+                        <button type="submit" class="p-1.5 text-zinc-400 hover:text-red-500 transition-colors opacity-0 group-hover:opacity-100">
+                            <iconify-icon icon="solar:trash-bin-minimalistic-linear" width="14"></iconify-icon>
+                        </button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-span-full text-center py-16">
+                <iconify-icon icon="solar:widget-linear" width="40" class="text-zinc-300"></iconify-icon>
+                <p class="text-sm text-zinc-400 mt-3">No MJML blocks yet</p>
+                <p class="text-xs text-zinc-400 mt-1">Add reusable components for the Email Design Studio</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  AI Create Template Modal                  -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div x-show="showAiCreate" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showAiCreate = false">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-violet-600 to-indigo-600 px-6 py-4">
+                <h3 class="text-white font-semibold flex items-center gap-2">
+                    <iconify-icon icon="solar:magic-stick-linear" width="20"></iconify-icon>
+                    AI Template Creator
+                </h3>
+                <p class="text-violet-200 text-xs mt-0.5">Describe what you need and AI will generate a professional email template</p>
+            </div>
+
+            <div class="p-6 space-y-4">
+                <!-- Description -->
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1.5">What kind of email do you need?</label>
+                    <textarea x-model="aiPrompt" rows="3"
+                              class="w-full px-3 py-2.5 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none resize-none"
+                              placeholder="e.g. A cold outreach email for SaaS founders about our analytics platform. Should be concise, professional, and include a clear CTA."></textarea>
+                </div>
+
+                <!-- Options Row -->
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Format</label>
+                        <div class="flex bg-zinc-100 rounded-lg p-0.5">
+                            <button type="button" @click="aiOutputFormat = 'mjml'"
+                                    class="flex-1 py-1.5 text-xs font-medium rounded-md transition-colors text-center"
+                                    :class="aiOutputFormat === 'mjml' ? 'bg-violet-600 text-white shadow-sm' : 'text-zinc-500'">MJML</button>
+                            <button type="button" @click="aiOutputFormat = 'html'"
+                                    class="flex-1 py-1.5 text-xs font-medium rounded-md transition-colors text-center"
+                                    :class="aiOutputFormat === 'html' ? 'bg-violet-600 text-white shadow-sm' : 'text-zinc-500'">HTML</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Tone</label>
+                        <select x-model="aiTone" class="w-full px-2 py-1.5 text-xs border border-zinc-200 rounded-lg bg-white focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none">
+                            <option value="professional">Professional</option>
+                            <option value="friendly">Friendly</option>
+                            <option value="casual">Casual</option>
+                            <option value="formal">Formal</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-1">Category</label>
+                        <select x-model="aiCategory" class="w-full px-2 py-1.5 text-xs border border-zinc-200 rounded-lg bg-white focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none">
+                            <option value="cold_outreach">Cold Outreach</option>
+                            <option value="follow_up">Follow-Up</option>
+                            <option value="nurture">Nurture</option>
+                            <option value="announcement">Announcement</option>
+                            <option value="event">Event</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Style Presets -->
+                <div>
+                    <label class="block text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2">Style Preset</label>
+                    <div class="grid grid-cols-4 gap-2">
+                        <button type="button" @click="aiStyle = 'minimal'"
+                                class="p-2 rounded-lg border text-center transition-all"
+                                :class="aiStyle === 'minimal' ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-200' : 'border-zinc-200 hover:border-zinc-300'">
+                            <div class="w-full h-8 bg-zinc-100 rounded mb-1 flex flex-col items-center justify-center gap-0.5">
+                                <div class="w-6 h-0.5 bg-zinc-400 rounded"></div>
+                                <div class="w-8 h-0.5 bg-zinc-300 rounded"></div>
+                            </div>
+                            <span class="text-[10px] text-zinc-600">Minimal</span>
+                        </button>
+                        <button type="button" @click="aiStyle = 'modern'"
+                                class="p-2 rounded-lg border text-center transition-all"
+                                :class="aiStyle === 'modern' ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-200' : 'border-zinc-200 hover:border-zinc-300'">
+                            <div class="w-full h-8 bg-gradient-to-br from-indigo-100 to-violet-100 rounded mb-1 flex items-center justify-center">
+                                <div class="w-5 h-2 bg-indigo-400 rounded-sm"></div>
+                            </div>
+                            <span class="text-[10px] text-zinc-600">Modern</span>
+                        </button>
+                        <button type="button" @click="aiStyle = 'bold'"
+                                class="p-2 rounded-lg border text-center transition-all"
+                                :class="aiStyle === 'bold' ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-200' : 'border-zinc-200 hover:border-zinc-300'">
+                            <div class="w-full h-8 bg-zinc-900 rounded mb-1 flex items-center justify-center">
+                                <div class="w-6 h-1 bg-white rounded"></div>
+                            </div>
+                            <span class="text-[10px] text-zinc-600">Bold</span>
+                        </button>
+                        <button type="button" @click="aiStyle = 'colorful'"
+                                class="p-2 rounded-lg border text-center transition-all"
+                                :class="aiStyle === 'colorful' ? 'border-violet-400 bg-violet-50 ring-2 ring-violet-200' : 'border-zinc-200 hover:border-zinc-300'">
+                            <div class="w-full h-8 bg-gradient-to-r from-rose-100 via-amber-100 to-emerald-100 rounded mb-1 flex items-center justify-center">
+                                <div class="w-5 h-2 bg-rose-400 rounded-sm"></div>
+                            </div>
+                            <span class="text-[10px] text-zinc-600">Colorful</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- AI Result Preview -->
+                <div x-show="aiResult" x-transition class="border border-emerald-200 bg-emerald-50/50 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-medium text-emerald-700 flex items-center gap-1">
+                            <iconify-icon icon="solar:check-circle-linear" width="14"></iconify-icon>
+                            Template Generated!
+                        </span>
+                        <span class="text-[10px] text-emerald-600" x-text="aiResult?.name || ''"></span>
+                    </div>
+                    <p class="text-xs text-zinc-600 mb-2"><strong>Subject:</strong> <span x-text="aiResult?.subject || ''"></span></p>
+                    <div class="bg-white rounded border border-zinc-200 h-24 overflow-hidden">
+                        <iframe :srcdoc="aiResult?.html_body || aiResult?.mjml_body || ''" class="w-full h-full pointer-events-none" style="transform: scale(0.6); transform-origin: top left; width: 167%; height: 167%;"></iframe>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="px-6 py-4 bg-zinc-50 border-t border-zinc-100 flex items-center justify-between">
+                <button type="button" @click="showAiCreate = false" class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900">Cancel</button>
+                <div class="flex items-center gap-2">
+                    <button x-show="aiResult" type="button" @click="useAiResult()"
+                            class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 transition-colors flex items-center gap-1.5">
+                        <iconify-icon icon="solar:check-circle-linear" width="16"></iconify-icon>
+                        Save as Template
+                    </button>
+                    <button type="button" @click="generateAiTemplate()" :disabled="aiGenerating || !aiPrompt.trim()"
+                            class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors disabled:opacity-50 flex items-center gap-1.5">
+                        <iconify-icon x-show="!aiGenerating" icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                        <iconify-icon x-show="aiGenerating" icon="solar:refresh-linear" width="16" class="animate-spin"></iconify-icon>
+                        <span x-text="aiGenerating ? 'Generating...' : (aiResult ? 'Regenerate' : 'Generate')"></span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  Library Preview Modal                     -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div x-show="showLibPreview" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showLibPreview = false">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden max-h-[80vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between shrink-0">
+                <h3 class="text-sm font-semibold text-zinc-900" x-text="libPreviewData.name || 'Template Preview'"></h3>
+                <button @click="showLibPreview = false" class="p-1 text-zinc-400 hover:text-zinc-600">
+                    <iconify-icon icon="solar:close-circle-linear" width="20"></iconify-icon>
+                </button>
+            </div>
+            <div class="flex-1 overflow-auto bg-zinc-50 p-6 flex justify-center">
+                <div class="bg-white shadow-lg rounded-lg overflow-hidden w-full max-w-[600px]">
+                    <iframe :srcdoc="libPreviewData.html_body || ''" class="w-full border-none" style="min-height: 500px;"></iframe>
+                </div>
+            </div>
+            <div class="px-6 py-3 border-t border-zinc-100 flex items-center justify-between shrink-0">
+                <span class="text-xs text-zinc-500" x-text="'Subject: ' + (libPreviewData.subject || '')"></span>
+                <form method="POST" :action="'/templates/library/clone/' + libPreviewData.id">
+                    <button type="submit" class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors flex items-center gap-1.5">
+                        <iconify-icon icon="solar:copy-linear" width="14"></iconify-icon>
+                        Use This Template
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════ -->
+    <!--  Add MJML Block Modal                      -->
+    <!-- ═══════════════════════════════════════════ -->
+    <div x-show="showAddBlock" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showAddBlock = false">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+            <div class="px-6 py-4 border-b border-zinc-100">
+                <h3 class="text-sm font-semibold text-zinc-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:widget-add-linear" width="18" class="text-blue-500"></iconify-icon>
+                    Add MJML Block
+                </h3>
+            </div>
+            <form method="POST" action="/templates/blocks/add" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 mb-1">Block Name</label>
+                        <input type="text" name="name" required placeholder="e.g. Hero Banner"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 mb-1">Block Type</label>
+                        <select name="block_type" class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none">
+                            <option value="header">Header</option>
+                            <option value="cta">Call to Action</option>
+                            <option value="testimonial">Testimonial</option>
+                            <option value="signature">Signature</option>
+                            <option value="layout">Layout</option>
+                            <option value="social">Social</option>
+                            <option value="image">Image</option>
+                            <option value="divider">Divider</option>
+                            <option value="spacer">Spacer</option>
+                            <option value="custom">Custom</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 mb-1">Description</label>
+                    <input type="text" name="description" placeholder="Brief description of this block"
+                           class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 mb-1">MJML Content</label>
+                    <textarea name="mjml_content" rows="8" required
+                              class="w-full px-3 py-2 text-xs font-mono border border-zinc-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 outline-none resize-none"
+                              placeholder='<mj-section>
+  <mj-column>
+    <mj-text>Your content here</mj-text>
+  </mj-column>
+</mj-section>'></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" @click="showAddBlock = false" class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                        Save Block
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function templatesPage() {
+    return {
+        activeTab: 'my',
+        libFilter: 'all',
+        showAiCreate: false,
+        showLibPreview: false,
+        showAddBlock: false,
+
+        // AI Create state
+        aiPrompt: '',
+        aiOutputFormat: 'mjml',
+        aiTone: 'professional',
+        aiCategory: 'cold_outreach',
+        aiStyle: 'modern',
+        aiGenerating: false,
+        aiResult: null,
+
+        // Library preview
+        libPreviewData: {},
+
+        // Block code storage
+        blockCodes: {
+            {% for block in template_blocks %}
+            '{{ block.id }}': {{ (block.mjml_content or block.html_content or '')|tojson }},
+            {% endfor %}
+        },
+
+        // Library templates data
+        libraryData: {
+            {% for lt in library_templates %}
+            '{{ lt.id }}': {{ lt|tojson }},
+            {% endfor %}
+        },
+
+        async generateAiTemplate() {
+            if (!this.aiPrompt.trim() || this.aiGenerating) return;
+            this.aiGenerating = true;
+            this.aiResult = null;
+
+            try {
+                const resp = await fetch('/templates/ai-create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        description: this.aiPrompt,
+                        template_type: this.aiOutputFormat,
+                        tone: this.aiTone,
+                        category: this.aiCategory,
+                        style: this.aiStyle
+                    })
+                });
+                const data = await resp.json();
+                if (data.error) {
+                    showToast(data.error, 'error');
+                } else {
+                    this.aiResult = data;
+                    showToast('Template generated!', 'success');
+                }
+            } catch (e) {
+                showToast('Generation failed: ' + e.message, 'error');
+            } finally {
+                this.aiGenerating = false;
+            }
+        },
+
+        async useAiResult() {
+            if (!this.aiResult) return;
+            try {
+                const form = new FormData();
+                form.append('name', this.aiResult.name || 'AI Generated Template');
+                form.append('subject', this.aiResult.subject || '');
+                form.append('category', this.aiCategory);
+                form.append('template_type', this.aiOutputFormat);
+                if (this.aiResult.html_body) form.append('html_body', this.aiResult.html_body);
+                if (this.aiResult.mjml_body) form.append('mjml_body', this.aiResult.mjml_body);
+                if (this.aiResult.text_body) form.append('text_body', this.aiResult.text_body);
+
+                const resp = await fetch('/templates/ai-save', { method: 'POST', body: form });
+                if (resp.redirected) {
+                    window.location.href = resp.url;
+                } else {
+                    window.location.reload();
+                }
+            } catch (e) {
+                showToast('Failed to save: ' + e.message, 'error');
+            }
+        },
+
+        previewLibraryTemplate(id) {
+            this.libPreviewData = this.libraryData[id] || {};
+            this.showLibPreview = true;
+        },
+
+        copyBlockCode(blockId) {
+            const code = this.blockCodes[blockId] || '';
+            navigator.clipboard.writeText(code);
+            showToast('MJML code copied!', 'success');
+        }
+    };
+}
+</script>
+
+{% endblock %}

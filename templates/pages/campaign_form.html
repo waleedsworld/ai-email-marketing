@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if campaign else 'New' }} Campaign — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6" x-data="campaignPlanner()">
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">{{ 'Edit Campaign' if campaign else 'New Campaign' }}</h1>
+    </div>
+
+    {% if not campaign %}
+    <!-- AI Campaign Planner -->
+    <div class="bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200/60 rounded-xl p-6">
+        <div class="flex items-start gap-3 mb-4">
+            <div class="w-8 h-8 bg-violet-100 text-violet-600 rounded-lg flex items-center justify-center flex-shrink-0">
+                <iconify-icon icon="solar:magic-stick-linear" width="18"></iconify-icon>
+            </div>
+            <div>
+                <h3 class="text-sm font-medium text-zinc-900">AI Campaign Planner</h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Describe your campaign goal and AI will create a complete plan with steps, templates, and targeting suggestions</p>
+            </div>
+        </div>
+
+        <textarea x-model="goalText" rows="3" placeholder="e.g. I want to reach out to SaaS startup founders in the US who recently raised Series A funding. My product helps them automate their sales outreach. I want a 3-step email sequence with follow-ups."
+                  class="w-full bg-white text-sm border border-violet-200 rounded-lg px-4 py-3 focus:outline-none focus:border-violet-400 focus:ring-4 focus:ring-violet-50 resize-none mb-3"></textarea>
+
+        <div class="flex items-center justify-between">
+            <div class="flex flex-wrap gap-2">
+                <button type="button" @click="goalText = 'Cold outreach to CTOs at mid-size SaaS companies. 3-step sequence with value-first approach.'"
+                        class="text-[10px] px-2 py-1 bg-white border border-violet-200 rounded-full text-violet-600 hover:bg-violet-50 transition-colors">
+                    SaaS CTOs
+                </button>
+                <button type="button" @click="goalText = 'Re-engage leads who opened but didn\'t reply to our first campaign. 2-step follow-up with case study.'"
+                        class="text-[10px] px-2 py-1 bg-white border border-violet-200 rounded-full text-violet-600 hover:bg-violet-50 transition-colors">
+                    Re-engagement
+                </button>
+                <button type="button" @click="goalText = 'Introduce our new product feature to existing contacts in the healthcare industry. Single personalized email.'"
+                        class="text-[10px] px-2 py-1 bg-white border border-violet-200 rounded-full text-violet-600 hover:bg-violet-50 transition-colors">
+                    Product launch
+                </button>
+            </div>
+            <button type="button" @click="generatePlan()" :disabled="planning"
+                    class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 transition-colors flex items-center gap-1.5 disabled:opacity-50">
+                <iconify-icon x-show="!planning" icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                <iconify-icon x-show="planning" icon="solar:refresh-linear" width="16" class="animate-spin"></iconify-icon>
+                <span x-text="planning ? 'Planning...' : 'Generate Plan'"></span>
+            </button>
+        </div>
+
+        <!-- AI Plan Results -->
+        <template x-if="plan">
+            <div class="mt-5 space-y-4">
+                <div class="bg-white border border-violet-200 rounded-xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="text-sm font-medium text-zinc-900 flex items-center gap-2">
+                            <iconify-icon icon="solar:clipboard-check-linear" width="16" class="text-violet-500"></iconify-icon>
+                            AI Campaign Plan
+                        </h4>
+                        <button type="button" @click="applyPlan()"
+                                class="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
+                            <iconify-icon icon="solar:arrow-right-linear" width="12"></iconify-icon>
+                            Apply to Form
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="bg-zinc-50 rounded-lg p-3">
+                            <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Campaign Name</p>
+                            <p class="text-sm text-zinc-900 font-medium" x-text="plan.campaign_name"></p>
+                        </div>
+                        <div class="bg-zinc-50 rounded-lg p-3">
+                            <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Target Audience</p>
+                            <p class="text-sm text-zinc-700" x-text="plan.target_audience"></p>
+                        </div>
+                    </div>
+
+                    <div class="bg-zinc-50 rounded-lg p-3">
+                        <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-1">Description</p>
+                        <p class="text-sm text-zinc-700" x-text="plan.description"></p>
+                    </div>
+
+                    <!-- Steps -->
+                    <div>
+                        <p class="text-[10px] text-zinc-500 uppercase tracking-wider mb-2">Suggested Steps</p>
+                        <div class="space-y-2">
+                            <template x-for="(step, idx) in plan.steps || []" :key="idx">
+                                <div class="flex items-start gap-3 bg-zinc-50 rounded-lg p-3">
+                                    <div class="w-6 h-6 rounded-md bg-violet-100 text-violet-600 flex items-center justify-center text-xs font-medium flex-shrink-0" x-text="step.step_number"></div>
+                                    <div class="flex-1">
+                                        <p class="text-sm font-medium text-zinc-900" x-text="step.subject_template"></p>
+                                        <p class="text-xs text-zinc-500 mt-0.5" x-text="step.body_guidelines"></p>
+                                        <div class="flex items-center gap-3 mt-1.5 text-[10px] text-zinc-400">
+                                            <span x-text="'Delay: ' + (step.delay_days || 0) + 'd'"></span>
+                                            <span x-show="step.ai_personalize" class="text-violet-500 flex items-center gap-0.5">
+                                                <iconify-icon icon="solar:magic-stick-linear" width="10"></iconify-icon>
+                                                AI Personalized
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </div>
+
+                    <!-- Tips -->
+                    <template x-if="plan.tips && plan.tips.length">
+                        <div class="bg-amber-50 border border-amber-200/60 rounded-lg p-3">
+                            <p class="text-[10px] text-amber-700 uppercase tracking-wider mb-1 font-medium">Tips</p>
+                            <ul class="space-y-1">
+                                <template x-for="tip in plan.tips" :key="tip">
+                                    <li class="text-xs text-amber-800 flex items-start gap-1.5">
+                                        <iconify-icon icon="solar:lightbulb-linear" width="12" class="mt-0.5 flex-shrink-0"></iconify-icon>
+                                        <span x-text="tip"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </div>
+    {% endif %}
+
+    <!-- Manual Campaign Form -->
+    <form method="POST" action="{{ '/campaigns/' ~ campaign.id ~ '/edit' if campaign else '/campaigns/new' }}" class="space-y-6">
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6 space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-500 mb-1">Campaign Name</label>
+                <input type="text" name="name" id="campaign-name" value="{{ campaign.name if campaign else '' }}" required
+                       class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-500 mb-1">Description</label>
+                <textarea name="description" id="campaign-desc" rows="3" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none">{{ campaign.description if campaign else '' }}</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Sender Name</label>
+                    <input type="text" name="sender_name" value="{{ campaign.sender_name if campaign else 'TechRealm' }}"
+                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Sender Email</label>
+                    <input type="email" name="sender_email" value="{{ campaign.sender_email if campaign else 'noreply@techrealm.online' }}"
+                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+            <button type="submit" class="px-6 py-2.5 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm">
+                {{ 'Update' if campaign else 'Create Campaign' }}
+            </button>
+            <a href="/campaigns" class="px-6 py-2.5 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script>
+function campaignPlanner() {
+    return {
+        goalText: '',
+        planning: false,
+        plan: null,
+
+        async generatePlan() {
+            if (!this.goalText.trim()) {
+                showToast('Please describe your campaign goal.', 'warning');
+                return;
+            }
+            this.planning = true;
+            try {
+                const formData = new FormData();
+                formData.append('goal', this.goalText);
+                const resp = await fetch('/campaigns/ai-plan', { method: 'POST', body: formData });
+                const data = await resp.json();
+                if (data.error) {
+                    showToast(data.error, 'error');
+                } else {
+                    this.plan = data.plan || data;
+                    showToast('Campaign plan generated!', 'success');
+                }
+            } catch (e) {
+                showToast('Failed to generate plan: ' + e.message, 'error');
+            } finally {
+                this.planning = false;
+            }
+        },
+
+        applyPlan() {
+            if (!this.plan) return;
+            const nameEl = document.getElementById('campaign-name');
+            const descEl = document.getElementById('campaign-desc');
+            if (nameEl && this.plan.campaign_name) nameEl.value = this.plan.campaign_name;
+            if (descEl && this.plan.description) descEl.value = this.plan.description;
+            showToast('Plan applied to form. Review and create!', 'info');
+        }
+    };
+}
+</script>
+{% endblock %}

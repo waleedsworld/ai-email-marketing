@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Campaigns — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Campaigns</h1>
+            <p class="text-sm text-zinc-500 mt-1">{{ total }} campaign{{ 's' if total != 1 else '' }}</p>
+        </div>
+        <a href="/campaigns/new" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+            <iconify-icon icon="solar:add-circle-linear" width="16"></iconify-icon>
+            New Campaign
+        </a>
+    </div>
+
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-zinc-100 text-left">
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Name</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Status</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Leads</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Drafted</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Sent</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Failed</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Created</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for campaign in rows %}
+                <tr class="hover:bg-zinc-50/50 transition-colors cursor-pointer" onclick="window.location='/campaigns/{{ campaign.id }}'">
+                    <td class="py-3 px-4">
+                        <p class="font-medium text-zinc-900">{{ campaign.name or 'Untitled' }}</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">{{ campaign.description[:60] if campaign.description else '' }}</p>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                            {% if campaign.status == 'active' %}bg-emerald-50 text-emerald-700
+                            {% elif campaign.status == 'draft' %}bg-zinc-100 text-zinc-600
+                            {% elif campaign.status == 'paused' %}bg-amber-50 text-amber-700
+                            {% elif campaign.status == 'completed' %}bg-blue-50 text-blue-700
+                            {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                            {{ campaign.status|title }}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-zinc-600">{{ campaign.leads_count or 0 }}</td>
+                    <td class="py-3 px-4 text-zinc-600">{{ campaign.drafted_count or 0 }}</td>
+                    <td class="py-3 px-4 text-emerald-600">{{ campaign.sent_count or 0 }}</td>
+                    <td class="py-3 px-4 text-red-600">{{ campaign.failed_count or 0 }}</td>
+                    <td class="py-3 px-4 text-xs text-zinc-400">{{ campaign.created_at[:10] if campaign.created_at else '' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="py-16 text-center">
+                        <iconify-icon icon="solar:letter-linear" width="40" class="text-zinc-300"></iconify-icon>
+                        <p class="text-sm text-zinc-400 mt-3">No campaigns yet. Create your first campaign.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+

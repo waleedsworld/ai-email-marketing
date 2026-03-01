@@ -1,0 +1,33 @@
+{# HTMX partial: template preview with sample data #}
+{% if rendered %}
+<div class="space-y-4">
+    <h3 class="text-sm font-medium text-zinc-900">Template Preview</h3>
+    <p class="text-xs text-zinc-400">Rendered with sample data (John Doe, CEO at Acme Corp)</p>
+
+    <div class="space-y-2 text-sm">
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">Subject:</span>
+            <span class="text-zinc-900 font-medium">{{ rendered.subject or '(No subject)' }}</span>
+        </div>
+    </div>
+
+    <div class="border-t border-zinc-100 pt-4">
+        <p class="text-xs font-medium text-zinc-500 mb-2">HTML Preview</p>
+        <div class="bg-zinc-50 rounded-lg p-4 text-sm text-zinc-700">
+            {{ rendered.html_body|safe if rendered.html_body else '(No HTML body)' }}
+        </div>
+    </div>
+
+    {% if rendered.text_body %}
+    <div class="border-t border-zinc-100 pt-4">
+        <p class="text-xs font-medium text-zinc-500 mb-2">Plain Text</p>
+        <pre class="bg-zinc-50 rounded-lg p-4 text-sm text-zinc-700 whitespace-pre-wrap font-mono">{{ rendered.text_body }}</pre>
+    </div>
+    {% endif %}
+</div>
+{% elif rendered and rendered.error %}
+<p class="text-sm text-red-500 text-center py-8">{{ rendered.error }}</p>
+{% else %}
+<p class="text-sm text-zinc-400 text-center py-8">Template not found.</p>
+{% endif %}
+

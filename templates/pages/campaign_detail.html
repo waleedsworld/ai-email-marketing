@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}{{ campaign.name or 'Campaign' }} — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <a href="/campaigns" class="p-2 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors">
+                <iconify-icon icon="solar:arrow-left-linear" width="18"></iconify-icon>
+            </a>
+            <div>
+                <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">{{ campaign.name or 'Untitled' }}</h1>
+                <p class="text-sm text-zinc-500 mt-0.5">{{ campaign.description or '' }}</p>
+            </div>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-medium
+                {% if campaign.status == 'active' %}bg-emerald-50 text-emerald-700
+                {% elif campaign.status == 'draft' %}bg-zinc-100 text-zinc-600
+                {% elif campaign.status == 'paused' %}bg-amber-50 text-amber-700
+                {% else %}bg-blue-50 text-blue-700{% endif %}">
+                {{ campaign.status|title }}
+            </span>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if campaign.status == 'draft' %}
+            <form method="POST" action="/campaigns/{{ campaign.id }}/edit">
+                <input type="hidden" name="status" value="active">
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">Start Campaign</button>
+            </form>
+            {% elif campaign.status == 'active' %}
+            <form method="POST" action="/campaigns/{{ campaign.id }}/edit">
+                <input type="hidden" name="status" value="paused">
+                <button type="submit" class="px-4 py-2 bg-amber-500 text-white text-sm font-medium rounded-lg hover:bg-amber-600 active:scale-95 transition-all shadow-sm">Pause</button>
+            </form>
+            {% elif campaign.status == 'paused' %}
+            <form method="POST" action="/campaigns/{{ campaign.id }}/edit">
+                <input type="hidden" name="status" value="active">
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">Resume</button>
+            </form>
+            {% endif %}
+            <form method="POST" action="/campaigns/{{ campaign.id }}/delete" onsubmit="return confirm('Delete this campaign?')">
+                <button type="submit" class="px-4 py-2 bg-red-50 text-red-700 text-sm font-medium rounded-lg hover:bg-red-100 transition-colors">Delete</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- KPI Row -->
+    <div class="grid grid-cols-5 gap-3">
+        {% for label, value, color in [('Enrolled', campaign.leads_count or 0, 'blue'), ('Drafted', stats.total_drafts, 'zinc'), ('Approved', stats.approved, 'emerald'), ('Sent', stats.sent, 'green'), ('Failed', stats.failed, 'red')] %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-4 text-center">
+            <p class="text-xs text-zinc-500">{{ label }}</p>
+            <p class="text-xl font-medium text-{{ color }}-700 mt-1">{{ value }}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-zinc-200/80">
+        <nav class="flex gap-6">
+            {% for t, label in [('overview', 'Overview'), ('steps', 'Steps'), ('leads', 'Leads'), ('drafts', 'Drafts')] %}
+            <a href="/campaigns/{{ campaign.id }}?tab={{ t }}"
+               class="pb-3 text-sm border-b-2 transition-colors
+                      {% if tab == t %}border-zinc-900 text-zinc-900 font-medium{% else %}border-transparent text-zinc-500 hover:text-zinc-700{% endif %}">
+                {{ label }}
+            </a>
+            {% endfor %}
+        </nav>
+    </div>
+
+    {% if tab == 'overview' %}
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-6 space-y-4">
+        <form method="POST" action="/campaigns/{{ campaign.id }}/edit" class="space-y-4">
+            <div>
+                <label class="block text-xs font-medium text-zinc-500 mb-1">Name</label>
+                <input type="text" name="name" value="{{ campaign.name }}" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-zinc-500 mb-1">Description</label>
+                <textarea name="description" rows="3" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none">{{ campaign.description }}</textarea>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Sender Name</label>
+                    <input type="text" name="sender_name" value="{{ campaign.sender_name }}" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Sender Email</label>
+                    <input type="email" name="sender_email" value="{{ campaign.sender_email }}" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+            </div>
+            <button type="submit" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm">Save Changes</button>
+        </form>
+    </div>
+
+    {% elif tab == 'steps' %}
+    <div class="space-y-4">
+        {% for step in steps %}
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-5 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 rounded-lg bg-zinc-100 text-zinc-600 flex items-center justify-center font-medium text-sm">{{ step.step_number }}</div>
+                <div>
+                    <p class="text-sm font-medium text-zinc-900">Step {{ step.step_number }}</p>
+                    <p class="text-xs text-zinc-500">Template: {{ step.template_id[:8] if step.template_id else 'None' }} · Delay: {{ step.delay_days or 0 }}d {{ step.delay_hours or 0 }}h</p>
+                </div>
+            </div>
+            <form method="POST" action="/campaigns/steps/{{ step.id }}/delete">
+                <input type="hidden" name="campaign_id" value="{{ campaign.id }}">
+                <button type="submit" class="p-2 text-zinc-400 hover:text-red-500 transition-colors">
+                    <iconify-icon icon="solar:trash-bin-minimalistic-linear" width="16"></iconify-icon>
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+
+        <!-- Add Step -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-5" x-data="{ showAISuggest: false, suggesting: false, suggestion: null }">
+            <h3 class="text-sm font-medium text-zinc-900 mb-3">Add Step</h3>
+            <form method="POST" action="/campaigns/{{ campaign.id }}/steps/add" class="space-y-3">
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-medium text-zinc-500">Template</label>
+                        <button type="button" @click="showAISuggest = !showAISuggest"
+                                class="text-[10px] text-violet-600 hover:text-violet-700 font-medium flex items-center gap-1">
+                            <iconify-icon icon="solar:magic-stick-linear" width="10"></iconify-icon>
+                            AI Suggest Template
+                        </button>
+                    </div>
+                    <select name="template_id" id="step-template-select" required class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400">
+                        <option value="">Select template...</option>
+                        {% for tmpl in all_templates %}
+                        <option value="{{ tmpl.id }}">{{ tmpl.name }} — {{ tmpl.subject }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- AI Template Suggestion -->
+                <div x-show="showAISuggest" x-transition class="bg-violet-50 border border-violet-200/60 rounded-lg p-4 space-y-3">
+                    <textarea id="ai-template-goal" rows="2" placeholder="Describe what this step should achieve, e.g. 'Initial cold outreach introducing our product to SaaS founders'"
+                              class="w-full bg-white text-sm border border-violet-200 rounded-lg px-3 py-2 focus:outline-none focus:border-violet-400 resize-none"></textarea>
+                    <button type="button" @click="suggestTemplate()" :disabled="suggesting"
+                            class="px-3 py-1.5 bg-violet-600 text-white text-xs font-medium rounded-lg hover:bg-violet-700 transition-colors flex items-center gap-1 disabled:opacity-50">
+                        <iconify-icon x-show="!suggesting" icon="solar:magic-stick-linear" width="12"></iconify-icon>
+                        <iconify-icon x-show="suggesting" icon="solar:refresh-linear" width="12" class="animate-spin"></iconify-icon>
+                        <span x-text="suggesting ? 'Generating...' : 'Suggest Template'"></span>
+                    </button>
+                    <template x-if="suggestion">
+                        <div class="bg-white border border-violet-200 rounded-lg p-3 space-y-2">
+                            <p class="text-xs font-medium text-zinc-900" x-text="suggestion.template_name"></p>
+                            <p class="text-xs text-zinc-600"><span class="font-medium">Subject:</span> <span x-text="suggestion.subject"></span></p>
+                            <p class="text-xs text-zinc-500" x-text="suggestion.reasoning"></p>
+                            <button type="button" @click="createAndSelectTemplate()"
+                                    class="text-[10px] text-blue-600 hover:text-blue-700 font-medium">
+                                Create this template & select it →
+                            </button>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-500 mb-1">Delay (days)</label>
+                        <input type="number" name="delay_days" value="0" min="0" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-500 mb-1">Delay (hours)</label>
+                        <input type="number" name="delay_hours" value="0" min="0" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 mb-1">Subject Override (optional)</label>
+                    <input type="text" name="subject_override" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+                <button type="submit" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm">Add Step</button>
+            </form>
+        </div>
+    </div>
+
+    {% elif tab == 'leads' %}
+    <div class="space-y-4">
+        <!-- Enrolled Leads -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b border-zinc-100 text-left">
+                        <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Name</th>
+                        <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Email</th>
+                        <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Step</th>
+                        <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-50">
+                    {% for cl in enrolled %}
+                    <tr class="hover:bg-zinc-50/50">
+                        <td class="py-2 px-4 text-zinc-900">{{ cl.lead.full_name if cl.lead else cl.lead_id[:8] }}</td>
+                        <td class="py-2 px-4 text-zinc-600">{{ cl.lead.email if cl.lead else '—' }}</td>
+                        <td class="py-2 px-4 text-zinc-600">{{ cl.current_step or '0' }}</td>
+                        <td class="py-2 px-4"><span class="text-xs px-2 py-0.5 rounded bg-zinc-100 text-zinc-600">{{ cl.status|title }}</span></td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="py-8 text-center text-sm text-zinc-400">No leads enrolled yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Add Leads Form -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-5">
+            <h3 class="text-sm font-medium text-zinc-900 mb-3">Add Leads</h3>
+            <form method="POST" action="/campaigns/{{ campaign.id }}/leads/add" id="add-leads-form">
+                <div class="max-h-64 overflow-y-auto border border-zinc-200 rounded-lg mb-3">
+                    <div class="p-3 text-xs text-zinc-400">Enter lead IDs or use the Leads page to select and add.</div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="lead-id-input" placeholder="Paste lead ID..." class="flex-1 bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400">
+                    <button type="button" onclick="addLeadId()" class="px-3 py-2 bg-zinc-100 text-zinc-700 text-sm rounded-lg hover:bg-zinc-200">Add</button>
+                    <button type="submit" class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm">Enroll</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Generate Drafts with AI Personalization -->
+        <div class="bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200/60 rounded-xl p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2">
+                    <iconify-icon icon="solar:magic-stick-linear" width="18" class="text-violet-600"></iconify-icon>
+                    <h3 class="text-sm font-medium text-zinc-900">Generate Drafts</h3>
+                </div>
+            </div>
+            <p class="text-xs text-zinc-500 mb-4">Generate personalized email drafts for all enrolled leads. AI will use each lead's profile, enrichment data, and blocks to create unique emails.</p>
+            <form method="POST" action="/campaigns/{{ campaign.id }}/generate-drafts" class="flex items-center gap-3">
+                <label class="flex items-center gap-2 text-sm text-zinc-700 cursor-pointer">
+                    <input type="checkbox" name="ai_personalize" value="true" checked class="rounded border-zinc-300 text-violet-600 focus:ring-violet-500">
+                    <span class="text-xs">AI per-lead personalization</span>
+                </label>
+                <button type="submit" class="px-4 py-2 bg-violet-600 text-white text-sm font-medium rounded-lg hover:bg-violet-700 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                    <iconify-icon icon="solar:magic-stick-linear" width="16"></iconify-icon>
+                    Generate Drafts for All Leads
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% elif tab == 'drafts' %}
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-zinc-100 text-left">
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">To</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Subject</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Status</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for draft in campaign_drafts %}
+                <tr class="hover:bg-zinc-50/50">
+                    <td class="py-2 px-4 text-zinc-900">{{ draft.to_name or draft.to_email }}</td>
+                    <td class="py-2 px-4 text-zinc-600">{{ draft.subject or '(No subject)' }}</td>
+                    <td class="py-2 px-4">
+                        <span class="text-xs px-2 py-0.5 rounded
+                            {% if draft.status == 'pending' %}bg-amber-50 text-amber-700
+                            {% elif draft.status == 'approved' %}bg-emerald-50 text-emerald-700
+                            {% elif draft.status == 'sent' %}bg-blue-50 text-blue-700
+                            {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                            {{ draft.status|title }}
+                        </span>
+                    </td>
+                    <td class="py-2 px-4">
+                        <div class="flex items-center gap-2">
+                            {% if draft.status == 'pending' %}
+                            <form method="POST" action="/drafts/{{ draft.id }}/approve" class="inline">
+                                <button type="submit" class="text-xs text-emerald-600 hover:text-emerald-800">Approve</button>
+                            </form>
+                            <button type="button" onclick="previewDraft('{{ draft.id }}')" class="text-xs text-blue-600 hover:text-blue-800">Preview</button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4" class="py-8 text-center text-sm text-zinc-400">No drafts generated yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function addLeadId() {
+    const input = document.getElementById('lead-id-input');
+    const form = document.getElementById('add-leads-form');
+    if (input.value.trim()) {
+        const hidden = document.createElement('input');
+        hidden.type = 'hidden';
+        hidden.name = 'lead_ids';
+        hidden.value = input.value.trim();
+        form.appendChild(hidden);
+        input.value = '';
+        showToast('Lead ID added. Click Enroll to confirm.', 'info');
+    }
+}
+
+async function suggestTemplate() {
+    const goal = document.getElementById('ai-template-goal')?.value?.trim();
+    if (!goal) {
+        showToast('Please describe what this step should achieve.', 'warning');
+        return;
+    }
+    try {
+        const formData = new FormData();
+        formData.append('goal', goal);
+        formData.append('audience', '{{ campaign.description }}');
+        const resp = await fetch('/ai/suggest-template', { method: 'POST', body: formData });
+        const data = await resp.json();
+        // Update Alpine state
+        const el = document.querySelector('[x-data]');
+        if (el && el.__x) {
+            el.__x.$data.suggestion = data.suggestion || data;
+            el.__x.$data.suggesting = false;
+        }
+    } catch (e) {
+        showToast('Failed: ' + e.message, 'error');
+    }
+}
+
+async function createAndSelectTemplate() {
+    // This would create the template via API and select it in the dropdown
+    showToast('Template creation from AI suggestion coming soon. Create it manually in Templates.', 'info');
+}
+
+function previewDraft(draftId) {
+    // Open draft preview modal
+    fetch('/drafts/' + draftId + '/preview')
+        .then(r => r.text())
+        .then(html => {
+            document.getElementById('modal-title').textContent = 'Draft Preview';
+            document.getElementById('modal-content').innerHTML = html;
+            document.querySelector('[x-data]').__x.$data.modalOpen = true;
+        })
+        .catch(e => showToast('Failed to load preview', 'error'));
+}
+</script>
+{% endblock %}
