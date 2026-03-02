@@ -1,0 +1,70 @@
+{# HTMX partial: sent email detail view #}
+{% if sent %}
+<div class="space-y-4">
+    <div class="flex items-center justify-between">
+        <h3 class="text-sm font-medium text-zinc-900">Sent Email Detail</h3>
+        <span class="text-xs px-2 py-0.5 rounded
+            {% if sent.status == 'sent' %}bg-emerald-50 text-emerald-700
+            {% elif sent.status == 'failed' %}bg-red-50 text-red-700
+            {% else %}bg-amber-50 text-amber-700{% endif %}">
+            {{ sent.status|title }}
+        </span>
+    </div>
+
+    <div class="space-y-2 text-sm">
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">To:</span>
+            <span class="text-zinc-900">{{ sent.to_name or '' }} &lt;{{ sent.to_email }}&gt;</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">From:</span>
+            <span class="text-zinc-700">{{ sent.sender_email }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">Subject:</span>
+            <span class="text-zinc-900 font-medium">{{ sent.subject or '(No subject)' }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">Brevo ID:</span>
+            <span class="text-zinc-600 font-mono text-xs">{{ sent.brevo_message_id or '—' }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">HTTP:</span>
+            <span class="text-zinc-600">{{ sent.brevo_http_status or '—' }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">Attempt:</span>
+            <span class="text-zinc-600">{{ sent.attempt_number or '1' }}</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-16">Sent At:</span>
+            <span class="text-zinc-600">{{ sent.sent_at[:19].replace('T', ' ') if sent.sent_at else '—' }}</span>
+        </div>
+    </div>
+
+    {% if sent.error_message %}
+    <div class="bg-red-50 border border-red-200/60 rounded-lg p-3">
+        <p class="text-xs font-medium text-red-700">Error</p>
+        <p class="text-sm text-red-800 mt-1">{{ sent.error_message }}</p>
+    </div>
+    {% endif %}
+
+    <div class="border-t border-zinc-100 pt-4">
+        <p class="text-xs font-medium text-zinc-500 mb-2">Email Body</p>
+        <div class="bg-zinc-50 rounded-lg p-4 text-sm text-zinc-700 max-h-64 overflow-y-auto">
+            {{ sent.html_body|safe if sent.html_body else '(No content)' }}
+        </div>
+    </div>
+
+    {% if sent.status == 'failed' %}
+    <form method="POST" action="/outbox/retry/{{ sent.id }}">
+        <button type="submit" class="px-4 py-2 bg-amber-500 text-white text-sm font-medium rounded-lg hover:bg-amber-600 active:scale-95 transition-all shadow-sm">
+            Retry Send
+        </button>
+    </form>
+    {% endif %}
+</div>
+{% else %}
+<p class="text-sm text-zinc-400 text-center py-8">Record not found.</p>
+{% endif %}
+

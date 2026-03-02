@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Outbox — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Outbox</h1>
+            <p class="text-sm text-zinc-500 mt-1">Send queue and delivery log</p>
+        </div>
+        <div class="flex items-center gap-2">
+            {% if tab == 'queue' and rows|length > 0 %}
+            <form method="POST" action="/outbox/send-all">
+                <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 active:scale-95 transition-all shadow-sm flex items-center gap-2"
+                        onclick="return confirm('Send all {{ rows|length }} queued emails?')">
+                    <iconify-icon icon="solar:inbox-out-linear" width="16"></iconify-icon>
+                    Send All ({{ rows|length }})
+                </button>
+            </form>
+            {% endif %}
+            {% if tab == 'sent' %}
+            <a href="/outbox/export" class="px-4 py-2 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1.5">
+                <iconify-icon icon="solar:export-linear" width="16"></iconify-icon>
+                Export CSV
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="border-b border-zinc-200/80">
+        <nav class="flex gap-6">
+            <a href="/outbox?tab=queue"
+               class="pb-3 text-sm border-b-2 transition-colors flex items-center gap-1.5
+                      {% if tab == 'queue' %}border-zinc-900 text-zinc-900 font-medium{% else %}border-transparent text-zinc-500 hover:text-zinc-700{% endif %}">
+                <iconify-icon icon="solar:inbox-linear" width="16"></iconify-icon>
+                Queue
+                {% if tab == 'queue' and total > 0 %}<span class="text-xs bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">{{ total }}</span>{% endif %}
+            </a>
+            <a href="/outbox?tab=sent"
+               class="pb-3 text-sm border-b-2 transition-colors flex items-center gap-1.5
+                      {% if tab == 'sent' %}border-zinc-900 text-zinc-900 font-medium{% else %}border-transparent text-zinc-500 hover:text-zinc-700{% endif %}">
+                <iconify-icon icon="solar:inbox-out-linear" width="16"></iconify-icon>
+                Sent Log
+            </a>
+        </nav>
+    </div>
+
+    {% if tab == 'queue' %}
+    <!-- Send Queue -->
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-zinc-100 text-left">
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">To</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Subject</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">From</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for draft in rows %}
+                <tr class="hover:bg-zinc-50/50 transition-colors">
+                    <td class="py-2 px-4">
+                        <p class="text-zinc-900">{{ draft.to_name or draft.to_email }}</p>
+                        <p class="text-xs text-zinc-400">{{ draft.to_email }}</p>
+                    </td>
+                    <td class="py-2 px-4 text-zinc-600">{{ draft.subject[:60] or '(No subject)' }}</td>
+                    <td class="py-2 px-4 text-xs text-zinc-400">{{ draft.sender_email }}</td>
+                    <td class="py-2 px-4">
+                        <form method="POST" action="/outbox/send/{{ draft.id }}" class="inline">
+                            <button type="submit" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-lg hover:bg-emerald-100 transition-colors">
+                                Send Now
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="py-16 text-center">
+                        <iconify-icon icon="solar:inbox-linear" width="40" class="text-zinc-300"></iconify-icon>
+                        <p class="text-sm text-zinc-400 mt-3">No emails in queue. Approve drafts to add them here.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% else %}
+    <!-- Sent Log -->
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="border-b border-zinc-100 text-left">
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">To</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Subject</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Status</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Brevo ID</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Attempt</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Sent At</th>
+                    <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-50">
+                {% for sent in rows %}
+                <tr class="hover:bg-zinc-50/50 transition-colors">
+                    <td class="py-2 px-4">
+                        <p class="text-zinc-900">{{ sent.to_name or sent.to_email }}</p>
+                        <p class="text-xs text-zinc-400">{{ sent.to_email }}</p>
+                    </td>
+                    <td class="py-2 px-4 text-zinc-600">{{ sent.subject[:50] or '—' }}</td>
+                    <td class="py-2 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                            {% if sent.status == 'sent' %}bg-emerald-50 text-emerald-700
+                            {% elif sent.status == 'failed' %}bg-red-50 text-red-700
+                            {% else %}bg-amber-50 text-amber-700{% endif %}">
+                            {{ sent.status|title }}
+                        </span>
+                    </td>
+                    <td class="py-2 px-4 text-xs text-zinc-400 font-mono">{{ sent.brevo_message_id[:20] if sent.brevo_message_id else '—' }}</td>
+                    <td class="py-2 px-4 text-zinc-600">{{ sent.attempt_number or '1' }}</td>
+                    <td class="py-2 px-4 text-xs text-zinc-400">{{ sent.sent_at[:16].replace('T', ' ') if sent.sent_at else '—' }}</td>
+                    <td class="py-2 px-4">
+                        <div class="flex items-center gap-1">
+                            {% if sent.status == 'failed' %}
+                            <form method="POST" action="/outbox/retry/{{ sent.id }}" class="inline">
+                                <button type="submit" class="px-2 py-1 bg-amber-50 text-amber-700 text-xs rounded-lg hover:bg-amber-100 transition-colors">Retry</button>
+                            </form>
+                            {% endif %}
+                            <a href="/outbox/detail/{{ sent.id }}" class="p-1.5 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors" title="Details">
+                                <iconify-icon icon="solar:eye-linear" width="16"></iconify-icon>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="py-16 text-center">
+                        <iconify-icon icon="solar:inbox-out-linear" width="40" class="text-zinc-300"></iconify-icon>
+                        <p class="text-sm text-zinc-400 mt-3">No emails sent yet.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</div>
+
+{% endblock %}
+

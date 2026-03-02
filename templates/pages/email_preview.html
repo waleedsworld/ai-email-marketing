@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Email Preview{% endblock %}
+
+{% block content %}
+<div x-data="{ device: 'desktop' }" class="space-y-4">
+    <div class="flex items-center justify-between">
+        <h1 class="text-lg font-semibold text-zinc-900">Email Preview</h1>
+        <div class="flex items-center gap-2 bg-zinc-100 rounded-lg p-0.5">
+            <button @click="device = 'desktop'" class="px-3 py-1.5 text-xs rounded-md transition-colors"
+                    :class="device === 'desktop' ? 'bg-white shadow-sm text-zinc-900 font-medium' : 'text-zinc-500'">
+                <iconify-icon icon="solar:monitor-linear" width="16" class="mr-1"></iconify-icon> Desktop
+            </button>
+            <button @click="device = 'tablet'" class="px-3 py-1.5 text-xs rounded-md transition-colors"
+                    :class="device === 'tablet' ? 'bg-white shadow-sm text-zinc-900 font-medium' : 'text-zinc-500'">
+                <iconify-icon icon="solar:tablet-linear" width="16" class="mr-1"></iconify-icon> Tablet
+            </button>
+            <button @click="device = 'mobile'" class="px-3 py-1.5 text-xs rounded-md transition-colors"
+                    :class="device === 'mobile' ? 'bg-white shadow-sm text-zinc-900 font-medium' : 'text-zinc-500'">
+                <iconify-icon icon="solar:smartphone-linear" width="16" class="mr-1"></iconify-icon> Mobile
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-zinc-100 rounded-xl p-8 flex justify-center min-h-[600px]">
+        <div class="transition-all duration-300 bg-white shadow-xl rounded-lg overflow-hidden"
+             :class="{
+                 'w-[600px]': device === 'desktop',
+                 'w-[480px]': device === 'tablet',
+                 'w-[320px]': device === 'mobile'
+             }">
+            {% if subject %}
+            <div class="px-4 py-3 border-b border-zinc-100 bg-zinc-50">
+                <p class="text-xs text-zinc-500">Subject:</p>
+                <p class="text-sm font-medium text-zinc-900">{{ subject }}</p>
+            </div>
+            {% endif %}
+            <iframe srcdoc="{{ html_body|e }}" class="w-full border-none" style="min-height: 500px;"></iframe>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

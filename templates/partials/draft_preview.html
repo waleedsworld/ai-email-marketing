@@ -1,0 +1,61 @@
+{# HTMX partial: draft email preview #}
+{% if draft %}
+<div class="space-y-4">
+    <div class="flex items-center justify-between">
+        <h3 class="text-sm font-medium text-zinc-900">Draft Preview</h3>
+        <span class="text-xs px-2 py-0.5 rounded
+            {% if draft.status == 'pending' %}bg-amber-50 text-amber-700
+            {% elif draft.status == 'approved' %}bg-emerald-50 text-emerald-700
+            {% elif draft.status == 'rejected' %}bg-red-50 text-red-700
+            {% elif draft.status == 'sent' %}bg-blue-50 text-blue-700
+            {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+            {{ draft.status|title }}
+        </span>
+    </div>
+
+    <div class="space-y-2 text-sm">
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-12">To:</span>
+            <span class="text-zinc-900">{{ draft.to_name or '' }} &lt;{{ draft.to_email }}&gt;</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-12">From:</span>
+            <span class="text-zinc-700">{{ draft.sender_name or 'TechRealm' }} &lt;{{ draft.sender_email }}&gt;</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-zinc-400 w-12">Subject:</span>
+            <span class="text-zinc-900 font-medium">{{ draft.subject or '(No subject)' }}</span>
+        </div>
+    </div>
+
+    <div class="border-t border-zinc-100 pt-4">
+        <div class="bg-zinc-50 rounded-lg p-4 text-sm text-zinc-700">
+            {{ draft.html_body|safe if draft.html_body else draft.text_body or '(No content)' }}
+        </div>
+    </div>
+
+    {% if draft.status == 'pending' %}
+    <div class="flex items-center gap-2 pt-2">
+        <form method="POST" action="/drafts/{{ draft.id }}/approve" class="inline">
+            <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-medium rounded-lg hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">Approve</button>
+        </form>
+        <form method="POST" action="/drafts/{{ draft.id }}/reject" class="inline flex items-center gap-2">
+            <input type="text" name="review_note" placeholder="Rejection note..." class="bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400">
+            <button type="submit" class="px-4 py-2 bg-red-50 text-red-700 text-sm font-medium rounded-lg hover:bg-red-100 transition-colors">Reject</button>
+        </form>
+    </div>
+    {% endif %}
+
+    {% if draft.review_note %}
+    <div class="bg-amber-50 border border-amber-200/60 rounded-lg p-3">
+        <p class="text-xs font-medium text-amber-700">Review Note</p>
+        <p class="text-sm text-amber-800 mt-1">{{ draft.review_note }}</p>
+    </div>
+    {% endif %}
+
+    <p class="text-[10px] text-zinc-400">Created: {{ draft.created_at[:19].replace('T', ' ') if draft.created_at else '' }}</p>
+</div>
+{% else %}
+<p class="text-sm text-zinc-400 text-center py-8">Draft not found.</p>
+{% endif %}
+

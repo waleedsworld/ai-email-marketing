@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}Drafts — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Drafts</h1>
+            <p class="text-sm text-zinc-500 mt-1">{{ total }} draft{{ 's' if total != 1 else '' }}</p>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-4">
+        <div class="flex flex-wrap items-center gap-3">
+            <form method="GET" action="/drafts" class="flex-1 min-w-[200px] relative">
+                <iconify-icon icon="solar:magnifer-linear" width="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></iconify-icon>
+                <input type="text" name="q" value="{{ search }}" placeholder="Search drafts..."
+                       class="w-full bg-shell text-sm border border-transparent rounded-lg pl-9 pr-3 py-2 focus:outline-none focus:bg-white focus:border-zinc-300 focus:ring-4 focus:ring-zinc-100/50 transition-all font-normal">
+            </form>
+
+            <div class="flex items-center gap-2">
+                {% for s, label in [('', 'All'), ('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('sent', 'Sent')] %}
+                <a href="/drafts?status={{ s }}&campaign_id={{ current_campaign }}&q={{ search }}"
+                   class="px-3 py-1.5 text-xs font-medium rounded-lg transition-colors
+                          {% if current_status == s %}bg-zinc-900 text-white{% else %}bg-zinc-100 text-zinc-600 hover:bg-zinc-200{% endif %}">
+                    {{ label }}
+                </a>
+                {% endfor %}
+            </div>
+
+            <select onchange="window.location.href='/drafts?campaign_id='+this.value+'&status={{ current_status }}&q={{ search }}'"
+                    class="bg-shell text-sm border border-transparent rounded-lg px-3 py-2 focus:outline-none focus:bg-white focus:border-zinc-300 text-zinc-700">
+                <option value="">All Campaigns</option>
+                {% for c in all_campaigns %}
+                <option value="{{ c.id }}" {{ 'selected' if current_campaign == c.id }}>{{ c.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+    </div>
+
+    <!-- Drafts Table -->
+    <form method="POST" action="/drafts/bulk-approve">
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <!-- Bulk Action Bar -->
+            <div id="draft-bulk-bar" class="hidden bg-zinc-50 border-b border-zinc-200/80 px-4 py-2 flex items-center gap-3">
+                <span class="text-sm text-zinc-600"><span id="draft-selected-count">0</span> selected</span>
+                <button type="submit" class="px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-lg hover:bg-emerald-100 transition-colors">Approve Selected</button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-zinc-100 text-left">
+                            <th class="py-3 px-4 w-10">
+                                <input type="checkbox" id="select-all-drafts" class="rounded border-zinc-300" onchange="toggleAllDrafts(this)">
+                            </th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">To</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Subject</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Status</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Created</th>
+                            <th class="py-3 px-4 font-medium text-zinc-500 text-xs uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-50">
+                        {% for draft in rows %}
+                        <tr class="hover:bg-zinc-50/50 transition-colors">
+                            <td class="py-2 px-4">
+                                <input type="checkbox" name="draft_ids" value="{{ draft.id }}" class="draft-checkbox rounded border-zinc-300" onchange="updateDraftBulkBar()">
+                            </td>
+                            <td class="py-2 px-4">
+                                <p class="text-zinc-900">{{ draft.to_name or draft.to_email }}</p>
+                                <p class="text-xs text-zinc-400">{{ draft.to_email }}</p>
+                            </td>
+                            <td class="py-2 px-4 text-zinc-600">{{ draft.subject[:50] or '(No subject)' }}{{ '...' if draft.subject|length > 50 else '' }}</td>
+                            <td class="py-2 px-4">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium
+                                    {% if draft.status == 'pending' %}bg-amber-50 text-amber-700
+                                    {% elif draft.status == 'approved' %}bg-emerald-50 text-emerald-700
+                                    {% elif draft.status == 'rejected' %}bg-red-50 text-red-700
+                                    {% elif draft.status == 'sent' %}bg-blue-50 text-blue-700
+                                    {% elif draft.status == 'failed' %}bg-red-50 text-red-700
+                                    {% else %}bg-zinc-100 text-zinc-600{% endif %}">
+                                    {{ draft.status|title }}
+                                </span>
+                            </td>
+                            <td class="py-2 px-4 text-xs text-zinc-400">{{ draft.created_at[:10] if draft.created_at else '' }}</td>
+                            <td class="py-2 px-4">
+                                <div class="flex items-center gap-1">
+                                    {% if draft.status == 'pending' %}
+                                    <form method="POST" action="/drafts/{{ draft.id }}/approve" class="inline">
+                                        <button type="submit" class="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="Approve">
+                                            <iconify-icon icon="solar:check-circle-linear" width="16"></iconify-icon>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="/drafts/{{ draft.id }}/reject" class="inline">
+                                        <button type="submit" class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors" title="Reject">
+                                            <iconify-icon icon="solar:close-circle-linear" width="16"></iconify-icon>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                    <a href="/drafts/{{ draft.id }}" class="p-1.5 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 rounded-lg transition-colors" title="Preview">
+                                        <iconify-icon icon="solar:eye-linear" width="16"></iconify-icon>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="py-16 text-center">
+                                <iconify-icon icon="solar:document-text-linear" width="40" class="text-zinc-300"></iconify-icon>
+                                <p class="text-sm text-zinc-400 mt-3">No drafts found.</p>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            {% if total_pages > 1 %}
+            <div class="border-t border-zinc-100 px-4 py-3 flex items-center justify-between">
+                <p class="text-xs text-zinc-500">Page {{ page }} of {{ total_pages }}</p>
+                <div class="flex items-center gap-1">
+                    {% if page > 1 %}<a href="?page={{ page - 1 }}&status={{ current_status }}" class="px-3 py-1.5 text-xs text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200">Previous</a>{% endif %}
+                    {% if page < total_pages %}<a href="?page={{ page + 1 }}&status={{ current_status }}" class="px-3 py-1.5 text-xs text-zinc-600 bg-zinc-100 rounded-lg hover:bg-zinc-200">Next</a>{% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleAllDrafts(el) {
+    document.querySelectorAll('.draft-checkbox').forEach(cb => cb.checked = el.checked);
+    updateDraftBulkBar();
+}
+function updateDraftBulkBar() {
+    const checked = document.querySelectorAll('.draft-checkbox:checked').length;
+    document.getElementById('draft-selected-count').textContent = checked;
+    document.getElementById('draft-bulk-bar').classList.toggle('hidden', checked === 0);
+}
+</script>
+{% endblock %}
+
