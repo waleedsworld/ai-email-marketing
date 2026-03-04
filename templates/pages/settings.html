@@ -1,0 +1,348 @@
+{% extends "base.html" %}
+{% block title %}Settings — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Settings</h1>
+        <p class="text-sm text-zinc-500 mt-1">Manage sender info, AI configuration, feature toggles, and preferences</p>
+    </div>
+
+    <form method="POST" action="/settings" class="space-y-6">
+        <!-- Sender Info -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100">
+                <h3 class="text-sm font-medium text-zinc-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:letter-linear" width="16" class="text-zinc-400"></iconify-icon>
+                    Email Sender
+                </h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Default sender identity for outgoing emails</p>
+            </div>
+            <div class="p-5 grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 mb-1.5">Sender Name</label>
+                    <input type="text" name="default_sender_name" value="{{ settings.default_sender_name or 'TechRealm' }}"
+                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 mb-1.5">Sender Email</label>
+                    <input type="email" name="default_sender_email" value="{{ settings.default_sender_email or 'noreply@techrealm.online' }}"
+                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+            </div>
+        </div>
+
+        <!-- Send Throttle -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100">
+                <h3 class="text-sm font-medium text-zinc-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:clock-circle-linear" width="16" class="text-zinc-400"></iconify-icon>
+                    Send Throttle
+                </h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Delay between sending emails in batch mode</p>
+            </div>
+            <div class="p-5">
+                <div class="max-w-xs">
+                    <label class="block text-xs font-medium text-zinc-600 mb-1.5">Delay (seconds)</label>
+                    <input type="number" name="send_throttle_seconds" value="{{ settings.send_throttle_seconds or 2 }}" min="0" max="60"
+                           class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                </div>
+            </div>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════════ -->
+        <!--  AI Configuration Section                          -->
+        <!-- ═══════════════════════════════════════════════════ -->
+        <div class="bg-white rounded-xl border border-blue-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-blue-100 bg-blue-50/50">
+                <h3 class="text-sm font-medium text-blue-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:magic-stick-linear" width="16" class="text-blue-500"></iconify-icon>
+                    AI Configuration
+                </h3>
+                <p class="text-xs text-blue-600 mt-0.5">Configure Claude AI behavior, system prompts, and generation parameters</p>
+            </div>
+
+            <div class="p-5 space-y-6">
+                <!-- AI Model Parameters -->
+                <div>
+                    <h4 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">Model Parameters</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-600 mb-1.5">Temperature</label>
+                            <input type="number" name="ai_temperature" value="{{ settings.ai_temperature if settings.ai_temperature is not none else 0.7 }}" min="0" max="2" step="0.1"
+                                   class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                            <p class="text-[10px] text-zinc-400 mt-1">Lower = more focused, Higher = more creative (0.0 – 2.0)</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-600 mb-1.5">Max Tokens</label>
+                            <input type="number" name="ai_max_tokens" value="{{ settings.ai_max_tokens or 2000 }}" min="100" max="8000" step="100"
+                                   class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                            <p class="text-[10px] text-zinc-400 mt-1">Maximum response length (100 – 8000)</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Prompts -->
+                <div>
+                    <h4 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">System Prompts</h4>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-600 mb-1.5">General AI System Prompt</label>
+                            <textarea name="ai_system_prompt" rows="4" placeholder="You are a helpful B2B outreach assistant..."
+                                      class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none font-mono text-xs">{{ settings.ai_system_prompt or '' }}</textarea>
+                            <p class="text-[10px] text-zinc-400 mt-1">Used for AI Chat, lead analysis, and general AI interactions</p>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-600 mb-1.5">Email Writing System Prompt</label>
+                            <textarea name="ai_email_system_prompt" rows="4" placeholder="You are an expert B2B email copywriter..."
+                                      class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none font-mono text-xs">{{ settings.ai_email_system_prompt or '' }}</textarea>
+                            <p class="text-[10px] text-zinc-400 mt-1">Used when AI writes or personalizes email drafts and templates</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Feature Toggles -->
+        <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-100">
+                <h3 class="text-sm font-medium text-zinc-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:tuning-2-linear" width="16" class="text-zinc-400"></iconify-icon>
+                    Feature Toggles
+                </h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Enable or disable optional features</p>
+            </div>
+            <div class="p-5 space-y-4">
+                <!-- General -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Mock Email Mode</p>
+                        <p class="text-xs text-zinc-500">Don't actually send emails — log them locally instead</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="mock_email" {{ 'checked' if settings.mock_email }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-zinc-900"></div>
+                    </label>
+                </div>
+
+                <div class="border-t border-zinc-100 pt-4">
+                    <p class="text-[10px] font-semibold text-blue-600 uppercase tracking-wider mb-3">AI Features</p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">AI Features (Master Toggle)</p>
+                        <p class="text-xs text-zinc-500">Enable Claude AI via Kiro proxy for all AI-powered features</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="ai_features" {{ 'checked' if settings.ai_features }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">AI Email Writing</p>
+                        <p class="text-xs text-zinc-500">Use AI to personalize email drafts for each lead</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="ai_email_writing" {{ 'checked' if settings.ai_email_writing }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">AI Draft Review</p>
+                        <p class="text-xs text-zinc-500">AI reviews drafts before sending and suggests improvements</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="ai_draft_review" {{ 'checked' if settings.ai_draft_review }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">AI Lead Scoring</p>
+                        <p class="text-xs text-zinc-500">Use AI to score leads based on enrichment data and fit analysis</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="ai_lead_scoring" {{ 'checked' if settings.ai_lead_scoring }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">AI Send-Time Optimizer</p>
+                        <p class="text-xs text-zinc-500">AI suggests optimal send times based on lead data and timezone</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="ai_send_time_optimizer" {{ 'checked' if settings.ai_send_time_optimizer }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                </div>
+
+                <div class="border-t border-zinc-100 pt-4">
+                    <p class="text-[10px] font-semibold text-emerald-600 uppercase tracking-wider mb-3">Automation</p>
+                </div>
+
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Auto LinkedIn Scrape</p>
+                        <p class="text-xs text-zinc-500">Automatically scrape LinkedIn when a lead has a URL</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="auto_linkedin_scrape" {{ 'checked' if settings.auto_linkedin_scrape }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Auto Website Fetch</p>
+                        <p class="text-xs text-zinc-500">Automatically fetch company website via Jina Reader</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="auto_website_fetch" {{ 'checked' if settings.auto_website_fetch }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-zinc-900">Auto Enrich on View</p>
+                        <p class="text-xs text-zinc-500">Automatically run enrichment pipeline when viewing a lead</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="auto_enrich_on_view" {{ 'checked' if settings.auto_enrich_on_view }} class="sr-only peer">
+                        <div class="w-9 h-5 bg-zinc-200 peer-focus:ring-4 peer-focus:ring-zinc-100/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Save Button -->
+        <div class="flex items-center gap-3">
+            <button type="submit" class="px-6 py-2.5 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                <iconify-icon icon="solar:diskette-linear" width="16"></iconify-icon>
+                Save Settings
+            </button>
+        </div>
+    </form>
+
+    <!-- ═══════════════════════════════════════════════════ -->
+    <!--  Custom AI Prompts (per business)                  -->
+    <!-- ═══════════════════════════════════════════════════ -->
+    <div class="bg-white rounded-xl border border-blue-200/80 shadow-card overflow-hidden" x-data="{ showForm: false, editPrompt: null }">
+        <div class="px-5 py-4 border-b border-blue-100 bg-blue-50/50 flex items-center justify-between">
+            <div>
+                <h3 class="text-sm font-medium text-blue-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:document-text-linear" width="16" class="text-blue-500"></iconify-icon>
+                    Custom AI Prompts
+                </h3>
+                <p class="text-xs text-blue-600 mt-0.5">Save reusable AI prompts for specific tasks (per business)</p>
+            </div>
+            <button @click="showForm = !showForm; editPrompt = null" class="px-3 py-1.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-lg hover:bg-blue-200 transition-colors flex items-center gap-1">
+                <iconify-icon icon="solar:add-circle-linear" width="14"></iconify-icon>
+                Add Prompt
+            </button>
+        </div>
+
+        <!-- Prompt Form -->
+        <div x-show="showForm" x-transition class="p-5 border-b border-blue-100 bg-blue-50/30">
+            <form method="POST" action="/settings/ai-prompts/save" class="space-y-4">
+                <input type="hidden" name="prompt_id" :value="editPrompt ? editPrompt.id : ''">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 mb-1.5">Prompt Name</label>
+                        <input type="text" name="name" :value="editPrompt ? editPrompt.name : ''" placeholder="e.g., SaaS Cold Email"
+                               class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-600 mb-1.5">Category</label>
+                        <select name="category" class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+                            <option value="email" :selected="editPrompt && editPrompt.category === 'email'">Email Writing</option>
+                            <option value="analysis" :selected="editPrompt && editPrompt.category === 'analysis'">Lead Analysis</option>
+                            <option value="campaign" :selected="editPrompt && editPrompt.category === 'campaign'">Campaign Planning</option>
+                            <option value="enrichment" :selected="editPrompt && editPrompt.category === 'enrichment'">Enrichment</option>
+                            <option value="general" :selected="editPrompt && editPrompt.category === 'general'">General</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-600 mb-1.5">Prompt Content</label>
+                    <textarea name="content" rows="6" :value="editPrompt ? editPrompt.content : ''" placeholder="Enter your custom AI prompt..."
+                              class="w-full bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none font-mono text-xs" required></textarea>
+                    <p class="text-[10px] text-zinc-400 mt-1">Use variables like {first_name}, {company}, {industry} for dynamic content</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 active:scale-95 transition-all shadow-sm">
+                        Save Prompt
+                    </button>
+                    <button type="button" @click="showForm = false" class="px-4 py-2 bg-zinc-100 text-zinc-700 text-sm font-medium rounded-lg hover:bg-zinc-200 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Saved Prompts List -->
+        <div class="p-5">
+            {% if ai_prompts %}
+            <div class="space-y-3">
+                {% for prompt in ai_prompts %}
+                <div class="bg-zinc-50 rounded-lg border border-zinc-200/60 p-4 group hover:border-blue-200 transition-colors">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h4 class="text-sm font-medium text-zinc-900">{{ prompt.name }}</h4>
+                                {% set cat_colors = {'email': 'bg-violet-100 text-violet-700', 'analysis': 'bg-blue-100 text-blue-700', 'campaign': 'bg-emerald-100 text-emerald-700', 'enrichment': 'bg-amber-100 text-amber-700', 'general': 'bg-zinc-100 text-zinc-600'} %}
+                                <span class="text-[10px] px-1.5 py-0.5 rounded {{ cat_colors.get(prompt.category, 'bg-zinc-100 text-zinc-600') }}">{{ prompt.category or 'general' }}</span>
+                            </div>
+                            <p class="text-xs text-zinc-500 font-mono line-clamp-2">{{ prompt.content[:200] }}{% if prompt.content|length > 200 %}...{% endif %}</p>
+                        </div>
+                        <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-3">
+                            <button @click="editPrompt = {{ prompt|tojson }}; showForm = true" class="p-1.5 text-zinc-400 hover:text-zinc-700 rounded-lg hover:bg-zinc-100">
+                                <iconify-icon icon="solar:pen-linear" width="14"></iconify-icon>
+                            </button>
+                            <form method="POST" action="/settings/ai-prompts/delete/{{ prompt.id }}" onsubmit="return confirm('Delete this prompt?')">
+                                <button type="submit" class="p-1.5 text-zinc-400 hover:text-red-600 rounded-lg hover:bg-red-50">
+                                    <iconify-icon icon="solar:trash-bin-trash-linear" width="14"></iconify-icon>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-8">
+                <iconify-icon icon="solar:document-text-linear" width="32" class="text-zinc-300"></iconify-icon>
+                <p class="text-sm text-zinc-400 mt-2">No custom prompts yet</p>
+                <p class="text-xs text-zinc-400">Click "Add Prompt" to create reusable AI prompts</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="bg-white rounded-xl border border-red-200/80 shadow-card overflow-hidden">
+        <div class="px-5 py-4 border-b border-red-100">
+            <h3 class="text-sm font-medium text-red-600 flex items-center gap-2">
+                <iconify-icon icon="solar:danger-triangle-linear" width="16"></iconify-icon>
+                Danger Zone
+            </h3>
+        </div>
+        <div class="p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-zinc-900">Clear All Data</p>
+                    <p class="text-xs text-zinc-500">Delete all leads, campaigns, templates, drafts, and events</p>
+                </div>
+                <form method="POST" action="/settings/clear-data" onsubmit="return confirm('Are you sure? This will delete ALL data and cannot be undone.')">
+                    <button type="submit" class="px-4 py-2 bg-red-50 text-red-600 text-xs font-medium rounded-lg hover:bg-red-100 transition-colors">
+                        Clear All Data
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

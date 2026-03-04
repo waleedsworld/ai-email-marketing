@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Jina Reader — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div class="space-y-6" x-data="jinaApp()">
+    <div>
+        <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Jina Reader</h1>
+        <p class="text-sm text-zinc-500 mt-1">Convert any URL to LLM-friendly Markdown</p>
+    </div>
+
+    <!-- URL Input -->
+    <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-5">
+        <form @submit.prevent="fetchUrl" class="flex items-center gap-3">
+            <div class="flex-1 relative">
+                <iconify-icon icon="solar:global-linear" width="16" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></iconify-icon>
+                <input type="url" x-model="url" placeholder="https://example.com" required
+                       class="w-full bg-shell text-sm border border-zinc-200 rounded-lg pl-9 pr-3 py-2.5 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50">
+            </div>
+            <button type="submit" :disabled="loading || !url.trim()"
+                    class="px-5 py-2.5 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm disabled:opacity-50 flex items-center gap-2">
+                <iconify-icon icon="solar:download-minimalistic-linear" width="16" :class="loading ? 'animate-spin' : ''"></iconify-icon>
+                Fetch
+            </button>
+        </form>
+    </div>
+
+    <!-- Output -->
+    <div x-show="markdown" class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+        <div class="flex items-center justify-between px-5 py-3 border-b border-zinc-100">
+            <h3 class="text-sm font-medium text-zinc-900">Markdown Output</h3>
+            <div class="flex items-center gap-2">
+                <button @click="copyMarkdown" class="px-3 py-1.5 bg-zinc-100 text-zinc-700 text-xs font-medium rounded-lg hover:bg-zinc-200 transition-colors flex items-center gap-1">
+                    <iconify-icon icon="solar:copy-linear" width="14"></iconify-icon>
+                    Copy
+                </button>
+                <button @click="saveToLead" class="px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1">
+                    <iconify-icon icon="solar:bookmark-linear" width="14"></iconify-icon>
+                    Save to Lead
+                </button>
+            </div>
+        </div>
+        <div class="p-5 max-h-[600px] overflow-y-auto">
+            <pre class="text-sm text-zinc-700 whitespace-pre-wrap break-words font-mono" x-text="markdown"></pre>
+        </div>
+    </div>
+</div>
+
+<script>
+function jinaApp() {
+    return {
+        url: '',
+        markdown: '',
+        loading: false,
+
+        async fetchUrl() {
+            if (!this.url.trim() || this.loading) return;
+            this.loading = true;
+            this.markdown = '';
+
+            try {
+                const form = new FormData();
+                form.append('url', this.url);
+                const resp = await fetch('/tools/jina/fetch', { method: 'POST', body: form });
+                const data = await resp.json();
+                this.markdown = data.markdown || data.error || 'No content returned';
+            } catch (e) {
+                this.markdown = `Error: ${e.message}`;
+            }
+            this.loading = false;
+        },
+
+        copyMarkdown() {
+            navigator.clipboard.writeText(this.markdown);
+            showToast('Markdown copied!', 'success');
+        },
+
+        saveToLead() {
+            const leadId = prompt('Enter Lead ID:');
+            if (leadId) {
+                const form = new FormData();
+                form.append('lead_id', leadId);
+                form.append('content', this.markdown);
+                form.append('url', this.url);
+                fetch('/tools/jina/save-to-lead', { method: 'POST', body: form })
+                    .then(() => showToast('Saved to lead!', 'success'))
+                    .catch(() => showToast('Failed to save', 'error'));
+            }
+        }
+    };
+}
+</script>
+{% endblock %}
+

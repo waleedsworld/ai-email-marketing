@@ -1,0 +1,23 @@
+{# HTMX partial: global search results dropdown #}
+{% if results %}
+<div class="bg-white rounded-xl border border-zinc-200/80 shadow-lg overflow-hidden">
+    <div class="px-4 py-2 border-b border-zinc-100">
+        <p class="text-[10px] text-zinc-400 uppercase tracking-wider">Results for "{{ query }}"</p>
+    </div>
+    <div class="max-h-72 overflow-y-auto">
+        {% for result in results %}
+        <a href="{{ result.url }}" class="flex items-center gap-3 px-4 py-2.5 hover:bg-zinc-50 transition-colors">
+            <div class="w-7 h-7 rounded-lg bg-zinc-100 text-zinc-500 flex items-center justify-center flex-shrink-0">
+                <iconify-icon icon="{{ result.icon }}" width="14"></iconify-icon>
+            </div>
+            <div class="flex-1 min-w-0">
+                <p class="text-sm text-zinc-900 truncate">{{ result.title }}</p>
+                <p class="text-xs text-zinc-400 truncate">{{ result.subtitle }}</p>
+            </div>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 flex-shrink-0">{{ result.type }}</span>
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+

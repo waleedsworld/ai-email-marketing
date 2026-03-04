@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}AI Chat — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<!-- Markdown parser -->
+<script src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+
+<!-- Markdown prose styles for AI responses -->
+<style>
+.prose-chat { line-height: 1.65; }
+.prose-chat p { margin: 0.5em 0; }
+.prose-chat p:first-child { margin-top: 0; }
+.prose-chat p:last-child { margin-bottom: 0; }
+.prose-chat h1, .prose-chat h2, .prose-chat h3, .prose-chat h4 {
+    font-weight: 600; margin: 1em 0 0.4em; line-height: 1.3;
+}
+.prose-chat h1 { font-size: 1.25em; }
+.prose-chat h2 { font-size: 1.1em; }
+.prose-chat h3 { font-size: 1em; }
+.prose-chat ul, .prose-chat ol { margin: 0.5em 0; padding-left: 1.5em; }
+.prose-chat ul { list-style-type: disc; }
+.prose-chat ol { list-style-type: decimal; }
+.prose-chat li { margin: 0.25em 0; }
+.prose-chat li > ul, .prose-chat li > ol { margin: 0.15em 0; }
+.prose-chat strong { font-weight: 600; }
+.prose-chat em { font-style: italic; }
+.prose-chat code {
+    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, monospace;
+    font-size: 0.85em; background: rgba(0,0,0,0.06); padding: 0.15em 0.35em;
+    border-radius: 4px;
+}
+.prose-chat pre {
+    background: #1e1e2e; color: #cdd6f4; border-radius: 8px;
+    padding: 0.75em 1em; margin: 0.6em 0; overflow-x: auto;
+    font-size: 0.82em; line-height: 1.5;
+}
+.prose-chat pre code {
+    background: none; padding: 0; color: inherit; font-size: inherit;
+}
+.prose-chat blockquote {
+    border-left: 3px solid #d4d4d8; padding-left: 0.75em; margin: 0.5em 0;
+    color: #71717a; font-style: italic;
+}
+.prose-chat hr { border: none; border-top: 1px solid #e4e4e7; margin: 0.75em 0; }
+.prose-chat a { color: #2563eb; text-decoration: underline; }
+.prose-chat table { border-collapse: collapse; margin: 0.5em 0; width: 100%; font-size: 0.9em; }
+.prose-chat th, .prose-chat td { border: 1px solid #e4e4e7; padding: 0.35em 0.6em; text-align: left; }
+.prose-chat th { background: #f4f4f5; font-weight: 600; }
+</style>
+<div class="space-y-6" x-data="chatApp()">
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">AI Chat</h1>
+            <p class="text-sm text-zinc-500 mt-1">Context-aware AI assistant powered by Claude</p>
+        </div>
+        <!-- Context indicator -->
+        <div class="flex items-center gap-2">
+            <template x-if="contextLead">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-lg border border-blue-200/60">
+                    <iconify-icon icon="solar:user-linear" width="12"></iconify-icon>
+                    <span x-text="'Lead: ' + contextLead.full_name"></span>
+                    <button @click="clearContext('lead')" class="ml-1 text-blue-400 hover:text-blue-600">
+                        <iconify-icon icon="solar:close-circle-linear" width="12"></iconify-icon>
+                    </button>
+                </span>
+            </template>
+            <template x-if="contextCampaign">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 text-xs font-medium rounded-lg border border-emerald-200/60">
+                    <iconify-icon icon="solar:letter-linear" width="12"></iconify-icon>
+                    <span x-text="'Campaign: ' + contextCampaign.name"></span>
+                    <button @click="clearContext('campaign')" class="ml-1 text-emerald-400 hover:text-emerald-600">
+                        <iconify-icon icon="solar:close-circle-linear" width="12"></iconify-icon>
+                    </button>
+                </span>
+            </template>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Sidebar: Context & Settings -->
+        <div class="lg:col-span-1 space-y-4">
+            <!-- Load Context -->
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-4 space-y-3">
+                <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <iconify-icon icon="solar:database-linear" width="14"></iconify-icon>
+                    Load Context
+                </h3>
+                <div>
+                    <label class="block text-[10px] text-zinc-500 mb-1">Lead ID</label>
+                    <div class="flex gap-1">
+                        <input type="text" x-model="leadIdInput" placeholder="Paste lead ID..."
+                               class="flex-1 bg-shell text-xs border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-zinc-400">
+                        <button @click="loadLeadContext()" class="px-2 py-1.5 bg-zinc-100 text-zinc-700 text-xs rounded-lg hover:bg-zinc-200">
+                            <iconify-icon icon="solar:arrow-right-linear" width="12"></iconify-icon>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] text-zinc-500 mb-1">Campaign ID</label>
+                    <div class="flex gap-1">
+                        <input type="text" x-model="campaignIdInput" placeholder="Paste campaign ID..."
+                               class="flex-1 bg-shell text-xs border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-zinc-400">
+                        <button @click="loadCampaignContext()" class="px-2 py-1.5 bg-zinc-100 text-zinc-700 text-xs rounded-lg hover:bg-zinc-200">
+                            <iconify-icon icon="solar:arrow-right-linear" width="12"></iconify-icon>
+                        </button>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-xs text-zinc-600 cursor-pointer">
+                    <input type="checkbox" x-model="includeStats" class="rounded border-zinc-300 text-blue-600 focus:ring-blue-500">
+                    Include pipeline stats
+                </label>
+            </div>
+
+            <!-- Quick Prompts -->
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-4 space-y-2">
+                <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <iconify-icon icon="solar:lightbulb-linear" width="14"></iconify-icon>
+                    Quick Prompts
+                </h3>
+                <button @click="input = 'Analyze this lead and suggest the best outreach approach.'"
+                        class="w-full text-left text-xs text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 rounded-lg px-2 py-1.5 transition-colors">
+                    Analyze lead & suggest approach
+                </button>
+                <button @click="input = 'Write a personalized cold email for this lead.'"
+                        class="w-full text-left text-xs text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 rounded-lg px-2 py-1.5 transition-colors">
+                    Write cold email
+                </button>
+                <button @click="input = 'What are the key pain points for this lead\'s company?'"
+                        class="w-full text-left text-xs text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 rounded-lg px-2 py-1.5 transition-colors">
+                    Identify pain points
+                </button>
+                <button @click="input = 'Suggest a follow-up strategy for this campaign.'"
+                        class="w-full text-left text-xs text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 rounded-lg px-2 py-1.5 transition-colors">
+                    Follow-up strategy
+                </button>
+                <button @click="input = 'Review my outreach pipeline and suggest improvements.'"
+                        class="w-full text-left text-xs text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 rounded-lg px-2 py-1.5 transition-colors">
+                    Pipeline review
+                </button>
+                <button @click="input = 'Generate 3 subject line variations for my next email.'"
+                        class="w-full text-left text-xs text-zinc-600 hover:text-zinc-900 hover:bg-zinc-50 rounded-lg px-2 py-1.5 transition-colors">
+                    Subject line ideas
+                </button>
+            </div>
+
+            <!-- System Prompt -->
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card p-4 space-y-2">
+                <h3 class="text-xs font-semibold text-zinc-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <iconify-icon icon="solar:settings-linear" width="14"></iconify-icon>
+                    System Prompt
+                </h3>
+                <textarea x-model="systemPrompt" rows="4" placeholder="Custom system prompt (optional)..."
+                          class="w-full bg-shell text-xs border border-zinc-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-zinc-400 resize-none"></textarea>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="lg:col-span-3">
+            <div class="bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden">
+                <div class="h-[600px] overflow-y-auto p-6 space-y-4" id="chat-messages">
+                    <!-- Welcome message -->
+                    <template x-if="messages.length === 0">
+                        <div class="flex flex-col items-center justify-center h-full text-center">
+                            <div class="w-12 h-12 bg-violet-100 text-violet-600 rounded-xl flex items-center justify-center mb-4">
+                                <iconify-icon icon="solar:chat-round-linear" width="24"></iconify-icon>
+                            </div>
+                            <h3 class="text-sm font-medium text-zinc-900 mb-1">Context-Aware AI Chat</h3>
+                            <p class="text-xs text-zinc-500 max-w-md">
+                                Load a lead or campaign context from the sidebar, then ask questions.
+                                AI will use all available data to give you specific, actionable advice.
+                            </p>
+                            <div class="flex flex-wrap gap-2 mt-4 justify-center">
+                                <button @click="input = 'What should I focus on today?'; sendMessage()"
+                                        class="text-[10px] px-3 py-1.5 bg-violet-50 text-violet-600 rounded-full hover:bg-violet-100 transition-colors border border-violet-200/60">
+                                    What should I focus on today?
+                                </button>
+                                <button @click="input = 'Help me plan a new outreach campaign.'; sendMessage()"
+                                        class="text-[10px] px-3 py-1.5 bg-violet-50 text-violet-600 rounded-full hover:bg-violet-100 transition-colors border border-violet-200/60">
+                                    Plan a new campaign
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-for="(msg, i) in messages" :key="i">
+                        <div :class="msg.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
+                            <!-- User message: plain text -->
+                            <template x-if="msg.role === 'user'">
+                                <div class="max-w-[85%] rounded-xl px-4 py-3 text-sm whitespace-pre-wrap bg-zinc-900 text-white">
+                                    <span x-text="msg.content"></span>
+                                </div>
+                            </template>
+                            <!-- Assistant message: rendered markdown -->
+                            <template x-if="msg.role === 'assistant'">
+                                <div class="max-w-[85%] rounded-xl px-4 py-3 text-sm bg-zinc-100 text-zinc-900">
+                                    <div class="prose-chat" x-html="renderMarkdown(msg.content)"></div>
+                                    <div class="mt-2 pt-2 border-t border-zinc-200/50 flex items-center gap-3">
+                                        <button @click="copyText(msg.content)" class="text-xs text-zinc-400 hover:text-zinc-600 flex items-center gap-1">
+                                            <iconify-icon icon="solar:copy-linear" width="12"></iconify-icon> Copy
+                                        </button>
+                                        <button @click="saveToLeadModal(msg.content)" class="text-xs text-zinc-400 hover:text-zinc-600 flex items-center gap-1">
+                                            <iconify-icon icon="solar:bookmark-linear" width="12"></iconify-icon> Save to Lead
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <div x-show="loading" class="flex justify-start">
+                        <div class="bg-zinc-100 rounded-xl px-4 py-3 text-sm text-zinc-500 flex items-center gap-2">
+                            <iconify-icon icon="solar:refresh-linear" width="16" class="animate-spin"></iconify-icon>
+                            Thinking...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input -->
+                <div class="border-t border-zinc-100 p-4">
+                    <form @submit.prevent="sendMessage" class="flex items-end gap-3">
+                        <textarea x-model="input" @keydown.enter.meta.prevent="sendMessage" @keydown.enter.ctrl.prevent="sendMessage"
+                                  rows="2" placeholder="Ask Claude anything... (Cmd+Enter to send)"
+                                  class="flex-1 bg-shell text-sm border border-zinc-200 rounded-lg px-3 py-2 focus:outline-none focus:border-zinc-400 focus:ring-4 focus:ring-zinc-100/50 resize-none"></textarea>
+                        <button type="submit" :disabled="loading || !input.trim()"
+                                class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5">
+                            <iconify-icon icon="solar:plain-linear" width="16"></iconify-icon>
+                            Send
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function chatApp() {
+    return {
+        messages: [],
+        input: '',
+        systemPrompt: '',
+        loading: false,
+        contextLead: null,
+        contextCampaign: null,
+        leadIdInput: '{{ request.args.get("lead_id", "") }}',
+        campaignIdInput: '',
+        includeStats: true,
+
+        renderMarkdown(text) {
+            if (!text) return '';
+            try {
+                return marked.parse(text, { breaks: true, gfm: true });
+            } catch (e) {
+                // Fallback to escaped plain text if parsing fails
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML.replace(/\n/g, '<br>');
+            }
+        },
+
+        init() {
+            // Auto-load lead context if lead_id is in URL
+            if (this.leadIdInput) {
+                this.loadLeadContext();
+            }
+        },
+
+        async loadLeadContext() {
+            if (!this.leadIdInput.trim()) return;
+            try {
+                const resp = await fetch('/api/lead/' + this.leadIdInput.trim());
+                if (resp.ok) {
+                    const data = await resp.json();
+                    this.contextLead = data.lead;
+                    showToast('Lead context loaded: ' + (data.lead.full_name || 'Unknown'), 'success');
+                } else {
+                    showToast('Lead not found', 'error');
+                }
+            } catch (e) {
+                showToast('Failed to load lead: ' + e.message, 'error');
+            }
+        },
+
+        async loadCampaignContext() {
+            if (!this.campaignIdInput.trim()) return;
+            try {
+                const resp = await fetch('/api/campaign/' + this.campaignIdInput.trim());
+                if (resp.ok) {
+                    const data = await resp.json();
+                    this.contextCampaign = data.campaign;
+                    showToast('Campaign context loaded: ' + (data.campaign.name || 'Unknown'), 'success');
+                } else {
+                    showToast('Campaign not found', 'error');
+                }
+            } catch (e) {
+                showToast('Failed to load campaign: ' + e.message, 'error');
+            }
+        },
+
+        clearContext(type) {
+            if (type === 'lead') { this.contextLead = null; this.leadIdInput = ''; }
+            if (type === 'campaign') { this.contextCampaign = null; this.campaignIdInput = ''; }
+        },
+
+        async sendMessage() {
+            if (!this.input.trim() || this.loading) return;
+
+            const prompt = this.input.trim();
+            this.messages.push({ role: 'user', content: prompt });
+            this.input = '';
+            this.loading = true;
+
+            this.$nextTick(() => {
+                document.getElementById('chat-messages').scrollTop = 999999;
+            });
+
+            try {
+                const formData = new FormData();
+                formData.append('prompt', prompt);
+                if (this.systemPrompt) formData.append('system_prompt', this.systemPrompt);
+                if (this.contextLead) formData.append('lead_id', this.contextLead.id);
+                if (this.contextCampaign) formData.append('campaign_id', this.contextCampaign.id);
+                formData.append('include_stats', this.includeStats ? 'true' : 'false');
+
+                const resp = await fetch('/tools/chat/send', { method: 'POST', body: formData });
+                const data = await resp.json();
+
+                this.messages.push({ role: 'assistant', content: data.response || data.error || 'No response' });
+            } catch (e) {
+                this.messages.push({ role: 'assistant', content: `Error: ${e.message}` });
+            }
+
+            this.loading = false;
+            this.$nextTick(() => {
+                document.getElementById('chat-messages').scrollTop = 999999;
+            });
+        },
+
+        copyText(text) {
+            navigator.clipboard.writeText(text);
+            showToast('Copied to clipboard!', 'success');
+        },
+
+        saveToLeadModal(content) {
+            const leadId = this.contextLead ? this.contextLead.id : window.prompt('Enter Lead ID to save this response to:');
+            if (leadId) {
+                const form = new FormData();
+                form.append('lead_id', leadId);
+                form.append('content', content);
+                form.append('title', 'AI Chat Response');
+                fetch('/tools/chat/save-to-lead', { method: 'POST', body: form })
+                    .then(() => showToast('Saved to lead!', 'success'))
+                    .catch(() => showToast('Failed to save', 'error'));
+            }
+        }
+    };
+}
+</script>
+{% endblock %}

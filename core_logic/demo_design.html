@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/iconify-icon/1.0.8/iconify-icon.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom Scrollbar for Webkit - Light Mode */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #e4e4e7; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #d4d4d8; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-zinc-600 antialiased selection:bg-blue-100 selection:text-blue-900 min-h-screen flex flex-col md:flex-row overflow-hidden font-light">
+
+    <!-- Sidebar -->
+    <aside class="w-full md:w-64 border-b md:border-b-0 md:border-r border-zinc-200/80 bg-[#F7F7F5] flex-shrink-0 flex flex-col justify-between h-auto md:h-screen">
+        <div class="p-4 md:p-6">
+            <!-- Logo -->
+            <div class="flex items-center gap-2 mb-8 text-zinc-900">
+                <div class="w-6 h-6 bg-zinc-900 text-white flex items-center justify-center rounded-[6px] font-medium text-xs tracking-tighter shadow-sm">
+                    N
+                </div>
+                <span class="font-medium tracking-tight text-sm">Nexus</span>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="space-y-1.5">
+                <a href="#" class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 rounded-lg transition-colors group font-normal">
+                    <iconify-icon icon="solar:widget-linear" width="18" class="group-hover:text-zinc-900 transition-colors"></iconify-icon>
+                    Overview
+                </a>
+                <a href="#" class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 rounded-lg transition-colors group font-normal">
+                    <iconify-icon icon="solar:box-linear" width="18" class="group-hover:text-zinc-900 transition-colors"></iconify-icon>
+                    Projects
+                </a>
+                <a href="#" class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 rounded-lg transition-colors group font-normal">
+                    <iconify-icon icon="solar:users-group-rounded-linear" width="18" class="group-hover:text-zinc-900 transition-colors"></iconify-icon>
+                    Team
+                </a>
+                <a href="#" class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-900 bg-white rounded-lg transition-colors shadow-sm border border-zinc-200/80 font-medium">
+                    <iconify-icon icon="solar:settings-linear" width="18" class="text-zinc-900"></iconify-icon>
+                    Settings
+                </a>
+            </nav>
+        </div>
+
+        <div class="p-4 md:p-6 border-t border-zinc-200/80">
+            <button class="flex items-center gap-3 w-full px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-200/50 rounded-lg transition-colors text-left group">
+                <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-zinc-300 to-zinc-100 border border-zinc-200 shadow-sm flex-shrink-0"></div>
+                <div class="flex flex-col">
+                    <span class="text-xs font-medium text-zinc-900">Alex M.</span>
+                    <span class="text-[10px] text-zinc-500 group-hover:text-zinc-600">Pro Plan</span>
+                </div>
+                <iconify-icon icon="solar:alt-arrow-down-linear" width="14" class="ml-auto text-zinc-400"></iconify-icon>
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto h-screen bg-white">
+        <div class="max-w-4xl mx-auto px-4 py-8 md:px-16 md:py-16">
+            
+            <!-- Header -->
+            <header class="mb-12">
+                <h1 class="text-xl md:text-2xl text-zinc-900 font-medium tracking-tight mb-2">Settings</h1>
+                <p class="text-sm text-zinc-500 font-normal">Manage your workspace preferences and security configurations.</p>
+            </header>
+
+            <!-- Section: General -->
+            <section class="mb-12">
+                <h2 class="text-sm font-medium text-zinc-900 mb-6 border-b border-zinc-100 pb-3 flex items-center gap-2">
+                    <iconify-icon icon="solar:tuning-square-2-linear" width="18" class="text-zinc-400"></iconify-icon>
+                    General
+                </h2>
+                
+                <div class="grid gap-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-zinc-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+                        <div>
+                            <label class="block text-sm font-medium text-zinc-900 mb-1">Workspace Name</label>
+                            <p class="text-xs text-zinc-500 font-normal">This will be visible to your team.</p>
+                        </div>
+                        <div class="relative group">
+                            <input type="text" value="Nexus Design System" class="bg-[#F7F7F5] text-zinc-900 text-sm border border-transparent rounded-lg px-3 py-2 w-full md:w-64 focus:outline-none focus:bg-white focus:border-zinc-300 focus:ring-4 focus:ring-zinc-100/50 transition-all font-normal placeholder:text-zinc-400" spellcheck="false">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 p-5 rounded-xl border border-zinc-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+                        <div>
+                            <label class="block text-sm font-medium text-zinc-900 mb-1">Workspace URL</label>
+                            <p class="text-xs text-zinc-500 font-normal">Unique identifier for your workspace.</p>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="bg-[#F7F7F5] border border-r-0 border-transparent text-zinc-500 text-sm px-3 py-2 rounded-l-lg font-mono select-none">nexus.app/</span>
+                            <input type="text" value="design-sys" class="bg-[#F7F7F5] text-zinc-900 text-sm border border-transparent rounded-r-lg px-3 py-2 w-full md:w-40 focus:outline-none focus:bg-white focus:border-zinc-300 focus:ring-4 focus:ring-zinc-100/50 transition-all font-mono font-normal">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section: Notifications -->
+            <section class="mb-12">
+                <h2 class="text-sm font-medium text-zinc-900 mb-6 border-b border-zinc-100 pb-3 flex items-center gap-2">
+                    <iconify-icon icon="solar:bell-linear" width="18" class="text-zinc-400"></iconify-icon>
+                    Notifications
+                </h2>
+                
+                <div class="space-y-4">
+                    <label class="flex items-start justify-between cursor-pointer p-5 rounded-xl border border-zinc-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)] group">
+                        <div class="flex gap-3">
+                            <div class="mt-0.5">
+                                <span class="block text-sm font-medium text-zinc-900">Email Digests</span>
+                                <span class="block text-xs text-zinc-500 mt-1 font-normal">Receive a weekly summary of workspace activity.</span>
+                            </div>
+                        </div>
+                        <div class="relative inline-flex items-center cursor-pointer mt-1">
+                            <input type="checkbox" class="sr-only peer" checked>
+                            <div class="w-11 h-6 bg-[#E5E5EA] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all after:shadow-[0_1px_3px_rgba(0,0,0,0.15)] peer-checked:bg-[#34C759]"></div>
+                        </div>
+                    </label>
+
+                    <label class="flex items-start justify-between cursor-pointer p-5 rounded-xl border border-zinc-200/80 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)] group">
+                        <div class="flex gap-3">
+                            <div class="mt-0.5">
+                                <span class="block text-sm font-medium text-zinc-900">Deployment Status</span>
+                                <span class="block text-xs text-zinc-500 mt-1 font-normal">Get notified when a deployment succeeds or fails.</span>
+                            </div>
+                        </div>
+                        <div class="relative inline-flex items-center cursor-pointer mt-1">
+                            <input type="checkbox" class="sr-only peer">
+                            <div class="w-11 h-6 bg-[#E5E5EA] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-5 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all after:shadow-[0_1px_3px_rgba(0,0,0,0.15)] peer-checked:bg-[#34C759]"></div>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+             <!-- Section: API -->
+             <section class="mb-12">
+                <h2 class="text-sm font-medium text-zinc-900 mb-6 border-b border-zinc-100 pb-3 flex items-center gap-2">
+                    <iconify-icon icon="solar:code-square-linear" width="18" class="text-zinc-400"></iconify-icon>
+                    API Access
+                </h2>
+
+                <div class="bg-[#FAFAFA] border border-zinc-200/80 rounded-xl p-6 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
+                    <div class="flex justify-between items-start mb-5">
+                        <div>
+                            <p class="text-sm text-zinc-900 font-medium">Production Key</p>
+                            <p class="text-xs text-zinc-500 mt-1 font-normal">Last used 2 hours ago by <span class="text-zinc-700 font-medium">nexus-cli</span></p>
+                        </div>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-700 border border-emerald-200/60 tracking-wide">ACTIVE</span>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <code class="flex-1 bg-white border border-zinc-200 rounded-lg px-3 py-2 text-xs font-mono text-zinc-600 truncate select-all shadow-sm">pk_live_51M0d7iFj9X8y2Z...4kL9p</code>
+                        <button class="flex items-center justify-center w-8 h-8 md:w-auto md:h-auto md:px-3 md:py-2 bg-white hover:bg-zinc-50 text-zinc-900 text-xs font-medium rounded-lg transition-all shadow-sm border border-zinc-200 active:scale-95">
+                            <span class="hidden md:inline">Copy</span>
+                            <iconify-icon icon="solar:copy-linear" width="16" class="md:hidden"></iconify-icon>
+                        </button>
+                    </div>
+                    
+                    <div class="mt-5 pt-5 border-t border-zinc-200/80">
+                        <button class="text-xs text-zinc-500 hover:text-zinc-900 font-medium flex items-center gap-1.5 transition-colors">
+                            <iconify-icon icon="solar:restart-linear" width="14"></iconify-icon>
+                            Roll Key
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Danger Zone -->
+            <section>
+                <h2 class="text-sm font-medium text-red-600 mb-6 border-b border-red-100 pb-3 flex items-center gap-2">
+                    <iconify-icon icon="solar:danger-triangle-linear" width="18" class="text-red-500"></iconify-icon>
+                    Danger Zone
+                </h2>
+                
+                <div class="border border-red-200/60 rounded-xl p-5 bg-[#FFF9F9] flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(0,0,0,0.01)]">
+                    <div>
+                        <p class="text-sm text-red-900 font-medium">Delete Workspace</p>
+                        <p class="text-xs text-red-700 mt-1 font-normal">This action cannot be undone. All data will be lost.</p>
+                    </div>
+                    <button class="px-3 py-2 bg-white hover:bg-red-50 border border-red-200 text-red-600 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shadow-sm">
+                        Delete Workspace
+                    </button>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+</body>
+</html>

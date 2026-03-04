@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+{% block title %}Asset Library — AI Based Email Marketing{% endblock %}
+
+{% block content %}
+<div x-data="assetLibrary()" class="space-y-6">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-medium text-zinc-900 tracking-tight">Asset Library</h1>
+            <p class="text-sm text-zinc-500 mt-1">Upload images, logos, and SVGs — then copy embed links for your email designs.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button @click="showUpload = true"
+                    class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm flex items-center gap-2">
+                <iconify-icon icon="solar:upload-minimalistic-linear" width="16"></iconify-icon>
+                Upload Assets
+            </button>
+        </div>
+    </div>
+
+    <!-- Category Filter Bar -->
+    <div class="flex items-center gap-2 flex-wrap">
+        <a href="/assets"
+           class="px-3 py-1.5 text-xs font-medium rounded-full transition-colors
+                  {{ 'bg-zinc-900 text-white' if not current_category else 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
+            All ({{ total }})
+        </a>
+        {% for cat in categories %}
+        <a href="/assets?category={{ cat }}"
+           class="px-3 py-1.5 text-xs font-medium rounded-full transition-colors capitalize
+                  {{ 'bg-zinc-900 text-white' if current_category == cat else 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200' }}">
+            {{ cat }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <!-- Asset Grid -->
+    {% if assets %}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+        {% for asset in assets %}
+        <div class="group relative bg-white rounded-xl border border-zinc-200/80 shadow-card overflow-hidden hover:shadow-card-hover transition-all"
+             x-data="{ showMenu: false }">
+
+            <!-- Image Preview -->
+            <div class="aspect-square bg-zinc-50 flex items-center justify-center p-3 relative overflow-hidden">
+                {% if asset.mime_type == 'image/svg+xml' %}
+                <img src="{{ asset.url }}" alt="{{ asset.alt_text }}" class="max-w-full max-h-full object-contain">
+                {% else %}
+                <img src="{{ asset.url }}" alt="{{ asset.alt_text }}" class="max-w-full max-h-full object-contain rounded"
+                     loading="lazy">
+                {% endif %}
+
+                <!-- Hover Overlay -->
+                <div class="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100">
+                    <button @click="copyLink('{{ asset.url }}')"
+                            class="p-2 bg-white/90 rounded-lg text-zinc-700 hover:bg-white hover:text-zinc-900 transition-colors shadow-sm"
+                            title="Copy URL">
+                        <iconify-icon icon="solar:link-minimalistic-linear" width="16"></iconify-icon>
+                    </button>
+                    <button @click="copyImgTag('{{ asset.url }}', '{{ asset.alt_text }}')"
+                            class="p-2 bg-white/90 rounded-lg text-zinc-700 hover:bg-white hover:text-zinc-900 transition-colors shadow-sm"
+                            title="Copy <img> tag">
+                        <iconify-icon icon="solar:code-linear" width="16"></iconify-icon>
+                    </button>
+                    <button @click="copyMjmlImg('{{ asset.url }}', '{{ asset.alt_text }}')"
+                            class="p-2 bg-violet-500/90 rounded-lg text-white hover:bg-violet-600 transition-colors shadow-sm"
+                            title="Copy MJML <mj-image>">
+                        <iconify-icon icon="solar:letter-linear" width="16"></iconify-icon>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Info -->
+            <div class="p-3 border-t border-zinc-100">
+                <div class="flex items-start justify-between gap-1">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-medium text-zinc-900 truncate" title="{{ asset.original_name }}">{{ asset.original_name }}</p>
+                        <p class="text-[10px] text-zinc-400 mt-0.5">
+                            {{ (asset.file_size|int / 1024)|round(1) }} KB
+                            {% if asset.mime_type == 'image/svg+xml' %}
+                            <span class="inline-flex items-center px-1 py-0.5 rounded bg-violet-50 text-violet-600 text-[9px] font-medium ml-1">SVG</span>
+                            {% elif asset.mime_type == 'image/png' %}
+                            <span class="inline-flex items-center px-1 py-0.5 rounded bg-blue-50 text-blue-600 text-[9px] font-medium ml-1">PNG</span>
+                            {% elif 'jpeg' in asset.mime_type or 'jpg' in asset.mime_type %}
+                            <span class="inline-flex items-center px-1 py-0.5 rounded bg-amber-50 text-amber-600 text-[9px] font-medium ml-1">JPG</span>
+                            {% elif asset.mime_type == 'image/gif' %}
+                            <span class="inline-flex items-center px-1 py-0.5 rounded bg-emerald-50 text-emerald-600 text-[9px] font-medium ml-1">GIF</span>
+                            {% elif asset.mime_type == 'image/webp' %}
+                            <span class="inline-flex items-center px-1 py-0.5 rounded bg-pink-50 text-pink-600 text-[9px] font-medium ml-1">WEBP</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="relative">
+                        <button @click="showMenu = !showMenu" @click.away="showMenu = false"
+                                class="p-1 text-zinc-300 hover:text-zinc-600 transition-colors">
+                            <iconify-icon icon="solar:menu-dots-bold" width="14"></iconify-icon>
+                        </button>
+                        <div x-show="showMenu" x-transition
+                             class="absolute right-0 top-full mt-1 bg-white border border-zinc-200 rounded-lg shadow-lg z-20 py-1 w-36">
+                            <button @click="editAsset('{{ asset.id }}', '{{ asset.alt_text }}', '{{ asset.category }}')"
+                                    class="w-full text-left px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 flex items-center gap-2">
+                                <iconify-icon icon="solar:pen-linear" width="12"></iconify-icon>
+                                Edit Details
+                            </button>
+                            <button @click="copyLink('{{ asset.url }}')"
+                                    class="w-full text-left px-3 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 flex items-center gap-2">
+                                <iconify-icon icon="solar:link-minimalistic-linear" width="12"></iconify-icon>
+                                Copy URL
+                            </button>
+                            <div class="border-t border-zinc-100 my-1"></div>
+                            <form method="POST" action="/assets/delete/{{ asset.id }}"
+                                  onsubmit="return confirm('Delete this asset permanently?')">
+                                <button type="submit"
+                                        class="w-full text-left px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 flex items-center gap-2">
+                                    <iconify-icon icon="solar:trash-bin-minimalistic-linear" width="12"></iconify-icon>
+                                    Delete
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% if asset.category and asset.category != 'general' %}
+                <span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-zinc-100 text-zinc-500 text-[9px] font-medium mt-1.5 capitalize">{{ asset.category }}</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-20">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-zinc-100 mb-4">
+            <iconify-icon icon="solar:gallery-minimalistic-linear" width="32" class="text-zinc-300"></iconify-icon>
+        </div>
+        <h3 class="text-sm font-medium text-zinc-900 mb-1">No assets yet</h3>
+        <p class="text-xs text-zinc-400 mb-4">Upload images, logos, and SVGs to use in your email templates.</p>
+        <button @click="showUpload = true"
+                class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm inline-flex items-center gap-2">
+            <iconify-icon icon="solar:upload-minimalistic-linear" width="16"></iconify-icon>
+            Upload Your First Asset
+        </button>
+    </div>
+    {% endif %}
+
+    <!-- ═══════════════════════════════════════ -->
+    <!--  Upload Modal                           -->
+    <!-- ═══════════════════════════════════════ -->
+    <div x-show="showUpload" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showUpload = false">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg" @click.stop>
+            <div class="px-6 py-4 border-b border-zinc-100 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-zinc-900 flex items-center gap-2">
+                    <iconify-icon icon="solar:upload-minimalistic-linear" width="16" class="text-violet-500"></iconify-icon>
+                    Upload Assets
+                </h3>
+                <button @click="showUpload = false" class="p-1 text-zinc-400 hover:text-zinc-600">
+                    <iconify-icon icon="solar:close-circle-linear" width="18"></iconify-icon>
+                </button>
+            </div>
+            <form method="POST" action="/assets/upload" enctype="multipart/form-data" class="p-6 space-y-4">
+                <!-- Drop Zone -->
+                <div class="relative border-2 border-dashed border-zinc-200 rounded-xl p-8 text-center hover:border-violet-300 hover:bg-violet-50/30 transition-colors cursor-pointer"
+                     @dragover.prevent="$el.classList.add('border-violet-400', 'bg-violet-50/50')"
+                     @dragleave.prevent="$el.classList.remove('border-violet-400', 'bg-violet-50/50')"
+                     @drop.prevent="handleDrop($event)"
+                     @click="$refs.fileInput.click()">
+                    <iconify-icon icon="solar:cloud-upload-linear" width="36" class="text-zinc-300 mb-2"></iconify-icon>
+                    <p class="text-sm text-zinc-600 font-medium">Drop files here or click to browse</p>
+                    <p class="text-xs text-zinc-400 mt-1">PNG, JPG, GIF, SVG, WebP — up to 5 MB each</p>
+                    <input type="file" name="files" multiple accept="image/*,.svg" x-ref="fileInput"
+                           class="hidden" @change="updateFileList($event)">
+                </div>
+
+                <!-- Selected Files Preview -->
+                <div x-show="selectedFiles.length > 0" class="space-y-2">
+                    <p class="text-xs font-medium text-zinc-500" x-text="selectedFiles.length + ' file(s) selected'"></p>
+                    <div class="flex flex-wrap gap-2">
+                        <template x-for="(file, idx) in selectedFiles" :key="idx">
+                            <div class="flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-lg px-3 py-1.5">
+                                <iconify-icon icon="solar:image-linear" width="14" class="text-zinc-400"></iconify-icon>
+                                <span class="text-xs text-zinc-700 max-w-[150px] truncate" x-text="file.name"></span>
+                                <span class="text-[10px] text-zinc-400" x-text="(file.size / 1024).toFixed(1) + ' KB'"></span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div class="flex items-center gap-4">
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Category</label>
+                        <select name="category"
+                                class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none bg-white">
+                            <option value="general">General</option>
+                            <option value="logo">Logo</option>
+                            <option value="icon">Icon</option>
+                            <option value="banner">Banner</option>
+                            <option value="product">Product</option>
+                            <option value="social">Social</option>
+                            <option value="signature">Signature</option>
+                            <option value="background">Background</option>
+                        </select>
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-xs font-medium text-zinc-700 mb-1">Alt Text (optional)</label>
+                        <input type="text" name="alt_text" placeholder="Describe the image"
+                               class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none">
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showUpload = false"
+                            class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors">Cancel</button>
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm">
+                        <iconify-icon icon="solar:upload-minimalistic-linear" width="16"></iconify-icon>
+                        Upload
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!--  Edit Asset Modal                       -->
+    <!-- ═══════════════════════════════════════ -->
+    <div x-show="showEdit" x-transition class="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" @click.self="showEdit = false">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm" @click.stop>
+            <div class="px-6 py-4 border-b border-zinc-100">
+                <h3 class="text-sm font-semibold text-zinc-900">Edit Asset Details</h3>
+            </div>
+            <form :action="'/assets/update/' + editId" method="POST" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1">Alt Text</label>
+                    <input type="text" name="alt_text" x-model="editAlt"
+                           class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-700 mb-1">Category</label>
+                    <select name="category" x-model="editCategory"
+                            class="w-full px-3 py-2 text-sm border border-zinc-200 rounded-lg focus:ring-2 focus:ring-violet-500/20 focus:border-violet-400 outline-none bg-white">
+                        <option value="general">General</option>
+                        <option value="logo">Logo</option>
+                        <option value="icon">Icon</option>
+                        <option value="banner">Banner</option>
+                        <option value="product">Product</option>
+                        <option value="social">Social</option>
+                        <option value="signature">Signature</option>
+                        <option value="background">Background</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="showEdit = false"
+                            class="px-4 py-2 text-sm text-zinc-600 hover:text-zinc-900">Cancel</button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-zinc-900 text-white text-sm font-medium rounded-lg hover:bg-zinc-800 active:scale-95 transition-all shadow-sm">
+                        Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function assetLibrary() {
+    return {
+        showUpload: false,
+        showEdit: false,
+        editId: '',
+        editAlt: '',
+        editCategory: 'general',
+        selectedFiles: [],
+
+        updateFileList(event) {
+            this.selectedFiles = Array.from(event.target.files);
+        },
+
+        handleDrop(event) {
+            event.target.classList.remove('border-violet-400', 'bg-violet-50/50');
+            const dt = event.dataTransfer;
+            if (dt.files.length) {
+                this.$refs.fileInput.files = dt.files;
+                this.selectedFiles = Array.from(dt.files);
+            }
+        },
+
+        editAsset(id, alt, category) {
+            this.editId = id;
+            this.editAlt = alt;
+            this.editCategory = category || 'general';
+            this.showEdit = true;
+        },
+
+        copyLink(url) {
+            const fullUrl = window.location.origin + url;
+            navigator.clipboard.writeText(fullUrl).then(() => {
+                showToast('URL copied to clipboard!', 'success');
+            });
+        },
+
+        copyImgTag(url, alt) {
+            const fullUrl = window.location.origin + url;
+            const tag = `<img src="${fullUrl}" alt="${alt}" style="max-width: 100%; height: auto;" />`;
+            navigator.clipboard.writeText(tag).then(() => {
+                showToast('HTML <img> tag copied!', 'success');
+            });
+        },
+
+        copyMjmlImg(url, alt) {
+            const fullUrl = window.location.origin + url;
+            const tag = `<mj-image src="${fullUrl}" alt="${alt}" width="300px" />`;
+            navigator.clipboard.writeText(tag).then(() => {
+                showToast('MJML <mj-image> tag copied!', 'success');
+            });
+        }
+    };
+}
+</script>
+{% endblock %}
+
