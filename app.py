@@ -10,6 +10,7 @@ import os
 import sys
 import csv
 import io
+import uuid
 from datetime import datetime, timezone
 
 from flask import (
@@ -32,6 +33,7 @@ from services.linkedin_service import LinkedInService
 from services.ai_service import AIService
 from services.jina_service import JinaService
 from services.event_service import EventService
+from services.ab_service import ABService, EVENT_EXPOSURE, EVENT_CONVERSION
 from services.business_service import BusinessService
 from services.schemas import (
     leads_store, drafts_store, campaigns_store, sent_emails_store,
@@ -69,6 +71,16 @@ def _save_settings(settings: dict):
 #  Business middleware — set g.business_id
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 @app.before_request
+def set_ab_visitor():
+    """Assign a stable anonymous visitor id used for A/B bucketing."""
+    visitor_id = session.get("ab_visitor_id")
+    if not visitor_id:
+        visitor_id = uuid.uuid4().hex
+        session["ab_visitor_id"] = visitor_id
+    g.ab_visitor_id = visitor_id
+
+
+@app.before_request
 def set_current_business():
     """Load current business from session into g for every request."""
     g.business_id = session.get("current_business_id", "")
@@ -101,6 +113,79 @@ def inject_globals():
         "current_business_id": getattr(g, "business_id", ""),
         "all_businesses": all_businesses,
     }
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#  A/B testing harness
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@app.template_global()
+def ab_variant(experiment_key, variants, weights=None):
+    """Return the variant for the current visitor and log a first exposure.
+
+    Usage in a template:
+
+        {% set cta = ab_variant('signup_cta', ['Get started', 'Try it free']) %}
+        <button data-ab-goal="signup_cta">{{ cta }}</button>
+
+    Assignment is deterministic and sticky per visitor. The exposure is
+    recorded only once per (experiment, variant) per session, so calling
+    this on every render stays cheap.
+    """
+    visitor_id = getattr(g, "ab_visitor_id", "") or ""
+    variant = ABService.assign(visitor_id, experiment_key, list(variants), weights)
+
+    seen = session.get("ab_exposed", [])
+    token = f"{experiment_key}:{variant}"
+    if token not in seen:
+        try:
+            ABService.track(
+                experiment_key, variant, EVENT_EXPOSURE,
+                visitor_id=visitor_id,
+                business_id=getattr(g, "business_id", ""),
+            )
+        except Exception:
+            # Telemetry must never break page rendering.
+            pass
+        seen.append(token)
+        session["ab_exposed"] = seen
+        session.modified = True
+    return variant
+
+
+@app.route("/ab/track", methods=["POST"])
+def ab_track():
+    """Event hook — record a conversion (or custom) event for an experiment."""
+    payload = request.get_json(silent=True) or request.form.to_dict()
+    experiment_key = (payload.get("experiment") or "").strip()
+    variant = (payload.get("variant") or "").strip()
+    if not experiment_key or not variant:
+        return jsonify({"error": "experiment and variant are required"}), 400
+
+    event_type = (payload.get("event") or EVENT_CONVERSION).strip()
+    metadata = payload.get("metadata")
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata)
+        except (ValueError, TypeError):
+            metadata = {"note": metadata}
+
+    ABService.track(
+        experiment_key, variant, event_type,
+        visitor_id=getattr(g, "ab_visitor_id", ""),
+        business_id=getattr(g, "business_id", ""),
+        metadata=metadata if isinstance(metadata, dict) else None,
+    )
+    return ("", 204)
+
+
+@app.route("/ab/results", methods=["GET"])
+def ab_results():
+    """Aggregated experiment results (exposures, conversions, rate) as JSON."""
+    experiment_key = request.args.get("experiment") or None
+    scope_business = request.args.get("business_id")
+    if scope_business == "":
+        scope_business = None
+    return jsonify({"results": ABService.results(experiment_key, scope_business)})
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
