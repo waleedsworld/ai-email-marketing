@@ -1,0 +1,10 @@
+# Test / development dependencies.
+# The pure-Python unit suite (tests/unit) only needs pytest.
+# The browser-driven e2e suite additionally needs selenium + a Chrome driver.
+-r requirements.txt
+
+pytest==8.3.4
+
+# Optional: only needed to run the Selenium e2e suite (tests/e2e, tests/test_0*).
+selenium==4.27.1
+webdriver-manager==4.0.2
