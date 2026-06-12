@@ -50,6 +50,10 @@ backed by plain CSV files so there's no database to babysit.
 
 ## Screenshots
 
+A quick walkthrough of the dashboard, leads, campaigns, and drafts views:
+
+![Product walkthrough](assets/demo.gif)
+
 | Leads | Campaigns |
 | --- | --- |
 | ![Leads](docs/media/leads.png) | ![Campaigns](docs/media/campaigns.png) |
