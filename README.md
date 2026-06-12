@@ -167,6 +167,7 @@ moveFiles/
 │   ├── email_service.py      business_service.py   ai_service.py
 │   ├── block_service.py      jina_service.py       linkedin_service.py
 │   ├── event_service.py      csv_store.py          schemas.py
+│   ├── ab_service.py         # A/B experiment assignment + event hook
 ├── templates/           # Jinja pages, components, and partials
 ├── data/                # CSV "database" (auto-created, git-ignored)
 └── tests/               # Selenium end-to-end suite
@@ -194,6 +195,32 @@ pytest tests/
 
 The suite boots the app on its own test port and its own throwaway data
 directory, so it never touches your real CSVs.
+
+## A/B testing
+
+A tiny, dependency-free experiment harness is built in so you can test copy,
+layouts, or CTAs without reaching for a third-party service.
+
+**Assigning a variant** (in any template) — assignment is deterministic and
+sticky per anonymous visitor, so a given person always sees the same variant:
+
+```jinja
+{% set cta = ab_variant('signup_cta', ['Get started', 'Try it free']) %}
+<button data-ab-goal="signup_cta" data-ab-variant="{{ cta }}">{{ cta }}</button>
+```
+
+An optional traffic split is supported: `ab_variant('price_test', ['A', 'B'], [0.9, 0.1])`.
+
+**Recording a conversion** — any element carrying `data-ab-goal` reports a
+conversion when clicked (the bundled hook needs no setup), or call it directly:
+
+```js
+abTrack('signup_cta', 'Try it free', 'conversion');
+```
+
+`POST /ab/track` is the underlying event hook and `GET /ab/results` returns
+aggregated exposures, conversions, and conversion rate per variant as JSON.
+Everything is stored in `data/ab_events.csv` through the same `CSVStore`.
 
 ## Live demo
 
