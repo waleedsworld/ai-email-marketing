@@ -33,6 +33,7 @@ from services.ai_service import AIService
 from services.jina_service import JinaService
 from services.event_service import EventService
 from services.business_service import BusinessService
+from services.analytics_service import AnalyticsService
 from services.schemas import (
     leads_store, drafts_store, campaigns_store, sent_emails_store,
     templates_store, events_store, blocks_store, businesses_store,
@@ -258,6 +259,16 @@ def dashboard():
                            recent_events=recent_events,
                            nba=nba,
                            ai_suggestions=ai_suggestions)
+
+
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+#  Analytics / Insights
+# ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+@app.route("/analytics")
+def analytics():
+    """Aggregate insights across leads, drafts, campaigns, and sends."""
+    summary = AnalyticsService.build_summary(getattr(g, "business_id", ""))
+    return render_template("pages/analytics.html", a=summary)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1649,6 +1660,13 @@ def api_get_campaign(campaign_id):
     if not campaign:
         return jsonify({"error": "Campaign not found"}), 404
     return jsonify({"campaign": campaign})
+
+
+@app.route("/api/analytics/summary", methods=["GET"])
+def api_analytics_summary():
+    """Return the aggregate analytics payload for the current business as JSON."""
+    summary = AnalyticsService.build_summary(getattr(g, "business_id", ""))
+    return jsonify(summary)
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
