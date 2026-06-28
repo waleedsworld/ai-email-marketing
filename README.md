@@ -1,12 +1,26 @@
 # AI Based Email Marketing
 
-A multi-business B2B outreach control center — find leads, enrich them with AI,
-draft personalized emails, run campaigns, and track every send from one calm,
-keyboard-friendly dashboard. Built with Flask, htmx, Alpine.js and Tailwind, and
-backed by plain CSV files so there's no database to babysit.
+> **A tiny outbound agency that lives on your laptop.** Find leads, enrich them with AI, draft personalized emails, run campaigns, and track every send — from one calm, keyboard-friendly dashboard. No database to babysit.
 
-> Think of it as a tiny outbound agency that lives on your laptop. You bring the
-> prospects; it brings the enrichment, the copywriting, and the paper trail.
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white" alt="Flask 3.1">
+  <img src="https://img.shields.io/badge/htmx-1.x-3366CC?logo=htmx&logoColor=white" alt="htmx">
+  <img src="https://img.shields.io/badge/Alpine.js-3.x-8BC0D0?logo=alpine.js&logoColor=black" alt="Alpine.js">
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.x-06B6D4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS">
+  <img src="https://img.shields.io/badge/storage-flat_CSV-4B8BBE" alt="Flat CSV storage">
+  <img src="https://img.shields.io/badge/tests-pytest%20%2B%20selenium-0A9EDC?logo=pytest&logoColor=white" alt="Tests">
+  <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License">
+</p>
+
+You bring the prospects; it brings the enrichment, the copywriting, and the paper
+trail. Built with Flask, htmx, Alpine.js and Tailwind, and backed by plain CSV
+files so there's nothing to install beyond Python itself.
+
+![Demo](assets/demo.gif)
+
+> The GIF above is a placeholder — drop a real screen recording at `assets/demo.gif`
+> to bring the walkthrough to life. Static screenshots live below.
 
 ![Dashboard](docs/media/dashboard.png)
 
@@ -19,10 +33,13 @@ backed by plain CSV files so there's no database to babysit.
 - [Tech stack](#tech-stack)
 - [Get it running (beginner-friendly)](#get-it-running-beginner-friendly)
 - [Configuration](#configuration)
+- [Usage — a day in the life](#usage--a-day-in-the-life)
+- [Architecture](#architecture)
 - [Project layout](#project-layout)
 - [How the data works](#how-the-data-works)
 - [Testing](#testing)
 - [Live demo](#live-demo)
+- [License](#license)
 
 ---
 
@@ -68,13 +85,14 @@ backed by plain CSV files so there's no database to babysit.
 
 ## Tech stack
 
-- **Backend:** Python 3.10+ and [Flask](https://flask.palletsprojects.com/) 3
+- **Backend:** Python 3.10+ and [Flask](https://flask.palletsprojects.com/) 3.1
 - **Frontend:** server-rendered Jinja templates + [htmx](https://htmx.org/),
   [Alpine.js](https://alpinejs.dev/), and [Tailwind CSS](https://tailwindcss.com/)
   (all via CDN — no build step)
 - **Storage:** flat CSV files through a thread-safe `CSVStore` (no database required)
 - **Integrations:** Claude (via the Kiro proxy), Brevo (email), Apify (leads),
   Jina (web reader) — every one is optional and degrades gracefully if a key is missing
+- **Testing:** [pytest](https://docs.pytest.org/) + [Selenium](https://www.selenium.dev/) end-to-end suite
 
 ## Get it running (beginner-friendly)
 
@@ -153,6 +171,67 @@ Everything is driven by environment variables (see `.env.example`):
 Leave any of the integration keys blank and the app simply hides or mocks that
 feature instead of crashing. Progress over perfection.
 
+## Usage — a day in the life
+
+A typical outreach loop, start to finish:
+
+1. **Pick a business.** Use the sidebar picker (or create one) so every draft,
+   campaign, and send is scoped to the right brand and sender identity.
+2. **Bring in leads.** Add them by hand, paste a CSV via **Import**, or hit
+   **Fetch** to pull fresh prospects through Apify. Each new lead lands with a
+   health score and a pending enrichment badge.
+3. **Enrich.** Open a lead and run **LinkedIn**, **Website**, or **Auto-enrich**.
+   Claude reads the profile and site, then writes a short "who they are / why they'd
+   care" summary you can actually reference in copy.
+4. **Compose.** Build reusable **Templates** with `{{first_name}}`-style variables
+   and AI-assisted sections, or let **AI compose** a one-off email straight from a
+   lead's enrichment.
+5. **Run a campaign.** Group leads into a sequenced campaign with steps and delays,
+   then **Generate drafts** for the whole cohort in one shot.
+6. **Review → send.** Nothing leaves without a look. Drafts carry an AI review
+   score; approve one and it moves to the **Outbox** and out through Brevo (or gets
+   mocked if you're in test mode).
+7. **Track.** Watch drafted / approved / sent counts update live, and skim the event
+   log for a full paper trail of everything that happened.
+
+Handy shortcut: press `Cmd/Ctrl+K` anywhere to open the command palette and jump
+straight to a lead, campaign, or page.
+
+## Architecture
+
+The app is a single Flask process. Routes in `app.py` stay thin — they parse the
+request and delegate to a **service layer**, where one module owns each domain
+(leads, campaigns, templates, email, businesses, AI, …). Services read and write
+through a single thread-safe `CSVStore`, and the optional third-party integrations
+are isolated behind their own clients so a missing key never crashes a page.
+
+```mermaid
+flowchart TD
+    Browser["Browser<br/>Jinja + htmx + Alpine + Tailwind"]
+    Flask["app.py<br/>Flask routes / view logic"]
+    Services["services/*<br/>lead · campaign · template · email · business · ai"]
+    Store["CSVStore<br/>thread-safe, atomic writes"]
+    CSV[("data/*.csv")]
+    Claude["Claude<br/>(Kiro proxy)"]
+    Brevo["Brevo<br/>email delivery"]
+    Apify["Apify<br/>leads + LinkedIn"]
+    Jina["Jina<br/>web reader"]
+
+    Browser -- "HTTP / htmx" --> Flask
+    Flask --> Services
+    Services --> Store
+    Store --> CSV
+    Services -. optional .-> Claude
+    Services -. optional .-> Brevo
+    Services -. optional .-> Apify
+    Services -. optional .-> Jina
+```
+
+**Request flow:** the browser issues an htmx request → Flask routes it → a service
+applies the domain logic → `CSVStore` persists the change → Flask returns an HTML
+partial that htmx swaps into the page. No JSON API to maintain, no client-side
+state to reconcile.
+
 ## Project layout
 
 ```
@@ -169,6 +248,8 @@ moveFiles/
 │   ├── event_service.py      csv_store.py          schemas.py
 ├── templates/           # Jinja pages, components, and partials
 ├── data/                # CSV "database" (auto-created, git-ignored)
+├── docs/media/          # Screenshots used in this README
+├── assets/              # Demo GIF and other README media
 └── tests/               # Selenium end-to-end suite
 ```
 
@@ -198,6 +279,10 @@ directory, so it never touches your real CSVs.
 ## Live demo
 
 Live demo — deploying soon.
+
+## License
+
+Released under the [MIT License](LICENSE) — free to use, modify, and distribute.
 
 ---
 
