@@ -14,7 +14,7 @@ from services.event_service import EventService
 
 load_dotenv()
 
-BREVO_API_KEY = os.getenv("BREVOAPI_KE", "")
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
 BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
 

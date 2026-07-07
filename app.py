@@ -10,6 +10,7 @@ import os
 import sys
 import csv
 import io
+from datetime import datetime, timezone
 
 from flask import (
     Flask, render_template, request, jsonify, redirect, url_for,
@@ -196,8 +197,9 @@ def dashboard():
     if biz_id:
         all_sent = [s for s in all_sent if s.get("business_id") == biz_id]
     total_sent = len(all_sent)
+    today = datetime.now(timezone.utc).date().isoformat()
     sent_today = len([e for e in all_sent
-                      if e.get("sent_at", "")[:10] == EventService._now()[:10]]) if total_sent else 0
+                      if e.get("sent_at", "")[:10] == today]) if total_sent else 0
 
     all_campaigns = campaigns_store.read_all()
     if biz_id:
@@ -1667,8 +1669,10 @@ def server_error(e):
 #  Entry point
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 if __name__ == "__main__":
+    port = int(os.getenv("PORT", "5005"))
+    debug = os.getenv("FLASK_DEBUG", "1") == "1"
     print("=" * 60)
     print("  AI Based Email Marketing — Control Center")
-    print("  Running on http://localhost:5000")
+    print(f"  Running on http://localhost:{port}")
     print("=" * 60)
-    app.run(host="0.0.0.0", port=5005, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=debug)
