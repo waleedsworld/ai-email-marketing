@@ -61,9 +61,13 @@
     {% block head %}{% endblock %}
 </head>
 <body class="bg-shell text-zinc-600 antialiased selection:bg-blue-100 selection:text-blue-900 min-h-screen flex overflow-hidden font-light"
-      x-data="{ drawerOpen: false, drawerContent: '', modalOpen: false, modalContent: '' }"
-      @keydown.escape.window="drawerOpen = false; modalOpen = false"
+      x-data="{ drawerOpen: false, drawerContent: '', modalOpen: false, modalContent: '', sidebarOpen: false }"
+      @keydown.escape.window="drawerOpen = false; modalOpen = false; sidebarOpen = false"
       @keydown.meta.k.window.prevent="$refs.globalSearch && $refs.globalSearch.focus()">
+
+    {# ── Mobile sidebar backdrop ── #}
+    <div x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false"
+         class="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm z-40 md:hidden" x-cloak></div>
 
     {# ── Sidebar ── #}
     {% include 'components/_sidebar.html' %}

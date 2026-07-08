@@ -1,4 +1,7 @@
-<aside class="w-64 border-r border-zinc-200/80 bg-shell flex-shrink-0 flex flex-col justify-between h-screen">
+<aside class="w-64 border-r border-zinc-200/80 bg-shell flex-shrink-0 flex flex-col justify-between h-screen
+              fixed inset-y-0 left-0 z-50 transition-transform duration-200 ease-out
+              md:static md:translate-x-0"
+       :class="sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'">
     <div class="p-6">
         <!-- Logo -->
         <div class="flex items-center gap-2 mb-4 text-zinc-900">
@@ -6,6 +9,9 @@
                 N
             </div>
             <span class="font-medium tracking-tight text-sm">AI Based Email Marketing</span>
+            <button @click="sidebarOpen = false" class="md:hidden ml-auto text-zinc-400 hover:text-zinc-900 transition-colors" aria-label="Close menu">
+                <iconify-icon icon="solar:close-circle-linear" width="20"></iconify-icon>
+            </button>
         </div>
 
         <!-- Business Switcher -->

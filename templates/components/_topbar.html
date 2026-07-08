@@ -2,6 +2,9 @@
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
         <!-- Breadcrumb -->
         <div class="flex items-center gap-2 text-sm text-zinc-400">
+            <button @click="sidebarOpen = true" class="md:hidden text-zinc-500 hover:text-zinc-900 transition-colors -ml-1 mr-1" aria-label="Open menu">
+                <iconify-icon icon="solar:hamburger-menu-linear" width="20"></iconify-icon>
+            </button>
             <a href="/" class="hover:text-zinc-700 transition-colors">
                 <iconify-icon icon="solar:home-2-linear" width="16"></iconify-icon>
             </a>
