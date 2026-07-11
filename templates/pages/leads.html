@@ -154,8 +154,8 @@
                         {% else %}
                         <tr>
                             <td colspan="9" class="py-16 text-center">
-                                <iconify-icon icon="solar:users-group-rounded-linear" width="40" class="text-zinc-300"></iconify-icon>
-                                <p class="text-sm text-zinc-400 mt-3">No leads yet. Fetch from Apify or import a CSV.</p>
+                                <iconify-icon aria-hidden="true" icon="solar:users-group-rounded-linear" width="40" class="text-zinc-300"></iconify-icon>
+                                <p class="text-sm text-zinc-500 mt-3">No leads yet. Fetch from Apify or import a CSV.</p>
                             </td>
                         </tr>
                         {% endfor %}
@@ -185,7 +185,7 @@
          ═══════════════════════════════════════════════════════════════ -->
     <div id="fetch-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
         <div class="fixed inset-0 bg-black/30 backdrop-blur-sm" onclick="document.getElementById('fetch-modal').classList.add('hidden')"></div>
-        <div class="relative bg-white rounded-2xl shadow-xl border border-zinc-200/80 w-full max-w-3xl max-h-[90vh] flex flex-col" x-data="{ tab: 'filters', showAdvanced: false, aiLoading: false }">
+        <div class="relative bg-white rounded-2xl shadow-xl border border-zinc-200/80 w-full max-w-3xl max-h-[90vh] flex flex-col" role="dialog" aria-modal="true" aria-labelledby="fetch-modal-title" x-data="{ tab: 'filters', showAdvanced: false, aiLoading: false }">
             <!-- Modal Header -->
             <div class="flex items-center justify-between px-6 py-4 border-b border-zinc-200/80 flex-shrink-0">
                 <div class="flex items-center gap-3">
@@ -193,12 +193,12 @@
                         <iconify-icon icon="solar:download-minimalistic-linear" width="18"></iconify-icon>
                     </div>
                     <div>
-                        <h3 class="text-lg font-medium text-zinc-900">Fetch Leads from Apify</h3>
+                        <h3 id="fetch-modal-title" class="text-lg font-medium text-zinc-900">Fetch Leads from Apify</h3>
                         <p class="text-xs text-zinc-500">Configure filters or describe what you need in plain English</p>
                     </div>
                 </div>
-                <button onclick="document.getElementById('fetch-modal').classList.add('hidden')" class="text-zinc-400 hover:text-zinc-700 p-1">
-                    <iconify-icon icon="solar:close-circle-linear" width="22"></iconify-icon>
+                <button onclick="document.getElementById('fetch-modal').classList.add('hidden')" aria-label="Close dialog" class="text-zinc-400 hover:text-zinc-700 p-1">
+                    <iconify-icon aria-hidden="true" icon="solar:close-circle-linear" width="22"></iconify-icon>
                 </button>
             </div>
 
@@ -501,7 +501,7 @@
     <!-- ═══════════════════════════════════════════════════════════════
          Loading Overlay — shown while Apify request is running
          ═══════════════════════════════════════════════════════════════ -->
-    <div id="fetch-loading-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+    <div id="fetch-loading-overlay" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4" role="status" aria-live="polite" aria-busy="true">
         <div class="fixed inset-0 bg-black/40 backdrop-blur-sm"></div>
         <div class="relative bg-white rounded-2xl shadow-2xl border border-zinc-200/80 w-full max-w-md p-8 text-center">
             <div class="relative mx-auto w-16 h-16 mb-5">

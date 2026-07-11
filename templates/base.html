@@ -39,6 +39,37 @@
         .htmx-indicator { opacity: 0; transition: opacity 200ms ease-in; }
         .htmx-request .htmx-indicator { opacity: 1; }
         .htmx-request.htmx-indicator { opacity: 1; }
+
+        /* Keyboard-focus visibility (a11y): show a clear ring for keyboard users,
+           without imposing outlines on mouse/touch interactions. */
+        a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
+        input:focus-visible, select:focus-visible, textarea:focus-visible,
+        [tabindex]:focus-visible {
+            outline: 2px solid #2563eb;
+            outline-offset: 2px;
+            border-radius: 6px;
+        }
+
+        /* Skip-to-content link — visible only when focused */
+        .skip-link {
+            position: fixed; top: 0; left: 0; z-index: 100;
+            transform: translateY(-120%);
+            transition: transform 150ms ease;
+            background: #18181b; color: #fff;
+            padding: 0.5rem 1rem; border-radius: 0 0 0.5rem 0;
+            font-size: 0.875rem; font-weight: 500;
+        }
+        .skip-link:focus { transform: translateY(0); outline: none; }
+
+        /* Respect users who prefer reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 
     <!-- Global toast system (works before and after Alpine init) -->
@@ -65,6 +96,9 @@
       @keydown.escape.window="drawerOpen = false; modalOpen = false; sidebarOpen = false"
       @keydown.meta.k.window.prevent="$refs.globalSearch && $refs.globalSearch.focus()">
 
+    {# ── Skip to content (keyboard / screen-reader accessibility) ── #}
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+
     {# ── Mobile sidebar backdrop ── #}
     <div x-show="sidebarOpen" x-transition.opacity @click="sidebarOpen = false"
          class="fixed inset-0 bg-zinc-900/40 backdrop-blur-sm z-40 md:hidden" x-cloak></div>
@@ -73,7 +107,7 @@
     {% include 'components/_sidebar.html' %}
 
     {# ── Main Content ── #}
-    <main class="flex-1 overflow-y-auto h-screen bg-white relative">
+    <main id="main-content" class="flex-1 overflow-y-auto h-screen bg-white relative" role="main" tabindex="-1">
         {# ── Top Bar ── #}
         {% include 'components/_topbar.html' %}
 
@@ -91,6 +125,7 @@
 
     {# ── Toast Notifications (self-contained Alpine component) ── #}
     <div class="fixed top-4 right-4 z-[60] space-y-2 pointer-events-none" style="min-width: 320px;"
+         role="status" aria-live="polite" aria-atomic="true"
          x-data="toastManager()" x-init="init()">
         <template x-for="toast in toasts" :key="toast.id">
             <div x-show="toast.visible"
@@ -107,10 +142,10 @@
                      'bg-white border-blue-200 text-blue-800': toast.type === 'info',
                      'bg-white border-amber-200 text-amber-800': toast.type === 'warning',
                  }">
-                <iconify-icon :icon="toast.type === 'success' ? 'solar:check-circle-bold' : toast.type === 'error' ? 'solar:danger-triangle-bold' : toast.type === 'warning' ? 'solar:info-circle-bold' : 'solar:info-circle-bold'" width="18"></iconify-icon>
+                <iconify-icon aria-hidden="true" :icon="toast.type === 'success' ? 'solar:check-circle-bold' : toast.type === 'error' ? 'solar:danger-triangle-bold' : toast.type === 'warning' ? 'solar:info-circle-bold' : 'solar:info-circle-bold'" width="18"></iconify-icon>
                 <span x-text="toast.message"></span>
-                <button @click="remove(toast.id)" class="ml-auto text-zinc-400 hover:text-zinc-600">
-                    <iconify-icon icon="solar:close-circle-linear" width="16"></iconify-icon>
+                <button @click="remove(toast.id)" class="ml-auto text-zinc-400 hover:text-zinc-600" aria-label="Dismiss notification">
+                    <iconify-icon aria-hidden="true" icon="solar:close-circle-linear" width="16"></iconify-icon>
                 </button>
             </div>
         </template>

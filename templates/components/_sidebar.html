@@ -1,6 +1,7 @@
 <aside class="w-64 border-r border-zinc-200/80 bg-shell flex-shrink-0 flex flex-col justify-between h-screen
               fixed inset-y-0 left-0 z-50 transition-transform duration-200 ease-out
               md:static md:translate-x-0"
+       aria-label="Sidebar"
        :class="sidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'">
     <div class="p-6">
         <!-- Logo -->
@@ -18,6 +19,7 @@
         {% if all_businesses and all_businesses|length > 0 %}
         <div x-data="{ bizOpen: false }" class="mb-6 relative">
             <button @click="bizOpen = !bizOpen" @click.away="bizOpen = false"
+                    :aria-expanded="bizOpen" aria-haspopup="true" aria-label="Switch business"
                     class="w-full flex items-center gap-2 px-3 py-2 text-xs rounded-lg border border-zinc-200/80 bg-white shadow-sm hover:shadow transition-all group">
                 {% if current_business %}
                 <div class="w-5 h-5 rounded bg-gradient-to-tr from-violet-500 to-indigo-500 flex items-center justify-center text-white text-[9px] font-bold flex-shrink-0">
@@ -73,7 +75,7 @@
         {% endif %}
 
         <!-- Navigation -->
-        <nav class="space-y-1">
+        <nav class="space-y-1" aria-label="Primary">
             {% set nav_items = [
                 ('/', 'Dashboard', 'solar:widget-linear'),
                 ('/analytics', 'Analytics', 'solar:chart-square-linear'),
@@ -86,29 +88,32 @@
             ] %}
 
             {% for href, label, icon in nav_items %}
+            {% set is_active = request.path == href or (href != '/' and request.path.startswith(href)) %}
             <a href="{{ href }}"
+               {% if is_active %}aria-current="page"{% endif %}
                class="flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors group
-                      {% if request.path == href or (href != '/' and request.path.startswith(href)) %}
+                      {% if is_active %}
                       text-zinc-900 bg-white shadow-sm border border-zinc-200/80 font-medium
                       {% else %}
                       text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 font-normal
                       {% endif %}">
-                <iconify-icon icon="{{ icon }}" width="18"
-                    class="{% if request.path == href or (href != '/' and request.path.startswith(href)) %}text-zinc-900{% else %}group-hover:text-zinc-900 transition-colors{% endif %}"></iconify-icon>
+                <iconify-icon aria-hidden="true" icon="{{ icon }}" width="18"
+                    class="{% if is_active %}text-zinc-900{% else %}group-hover:text-zinc-900 transition-colors{% endif %}"></iconify-icon>
                 {{ label }}
                 {% if label == 'Drafts' and pending_drafts_count %}
-                <span class="ml-auto bg-amber-100 text-amber-700 text-[10px] font-medium px-1.5 py-0.5 rounded-full">{{ pending_drafts_count }}</span>
+                <span class="ml-auto bg-amber-100 text-amber-700 text-[10px] font-medium px-1.5 py-0.5 rounded-full"
+                      aria-label="{{ pending_drafts_count }} pending drafts">{{ pending_drafts_count }}</span>
                 {% endif %}
             </a>
             {% endfor %}
 
             <!-- Tools section -->
             <div x-data="{ toolsOpen: {{ 'true' if request.path.startswith('/tools') else 'false' }} }" class="pt-2">
-                <button @click="toolsOpen = !toolsOpen"
+                <button @click="toolsOpen = !toolsOpen" :aria-expanded="toolsOpen"
                         class="flex items-center gap-3 px-3 py-2 text-sm text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 rounded-lg transition-colors group font-normal w-full">
-                    <iconify-icon icon="solar:code-square-linear" width="18" class="group-hover:text-zinc-900 transition-colors"></iconify-icon>
+                    <iconify-icon aria-hidden="true" icon="solar:code-square-linear" width="18" class="group-hover:text-zinc-900 transition-colors"></iconify-icon>
                     Tools
-                    <iconify-icon icon="solar:alt-arrow-down-linear" width="14" class="ml-auto transition-transform" :class="toolsOpen ? 'rotate-180' : ''"></iconify-icon>
+                    <iconify-icon aria-hidden="true" icon="solar:alt-arrow-down-linear" width="14" class="ml-auto transition-transform" :class="toolsOpen ? 'rotate-180' : ''"></iconify-icon>
                 </button>
                 <div x-show="toolsOpen" x-collapse class="ml-7 mt-1 space-y-1">
                     {% set tool_items = [
@@ -118,10 +123,11 @@
                     ] %}
                     {% for href, label, icon in tool_items %}
                     <a href="{{ href }}"
+                       {% if request.path == href %}aria-current="page"{% endif %}
                        class="flex items-center gap-2.5 px-3 py-1.5 text-xs rounded-lg transition-colors
                               {% if request.path == href %}text-zinc-900 bg-white shadow-sm border border-zinc-200/80 font-medium
                               {% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 font-normal{% endif %}">
-                        <iconify-icon icon="{{ icon }}" width="14"></iconify-icon>
+                        <iconify-icon aria-hidden="true" icon="{{ icon }}" width="14"></iconify-icon>
                         {{ label }}
                     </a>
                     {% endfor %}
@@ -129,10 +135,11 @@
             </div>
 
             <a href="/settings"
+               {% if request.path == '/settings' %}aria-current="page"{% endif %}
                class="flex items-center gap-3 px-3 py-2 text-sm rounded-lg transition-colors group
                       {% if request.path == '/settings' %}text-zinc-900 bg-white shadow-sm border border-zinc-200/80 font-medium
                       {% else %}text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200/50 font-normal{% endif %}">
-                <iconify-icon icon="solar:settings-linear" width="18"></iconify-icon>
+                <iconify-icon aria-hidden="true" icon="solar:settings-linear" width="18"></iconify-icon>
                 Settings
             </a>
         </nav>
