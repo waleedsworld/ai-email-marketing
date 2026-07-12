@@ -119,6 +119,12 @@ SAVED_VIEWS_HEADERS = [
     "sort_json", "is_default", "created_at",
 ]
 
+# ── A/B Testing (experiment exposures + conversions) ──
+AB_EVENTS_HEADERS = [
+    "id", "business_id", "experiment_key", "variant", "event_type",
+    "visitor_id", "metadata", "created_at", "updated_at",
+]
+
 # ── Caches ──
 LINKEDIN_CACHE_HEADERS = [
     "id", "business_id", "lead_id", "linkedin_url", "profile_json", "scraped_at",
@@ -163,6 +169,7 @@ sent_emails_store = _store("sent_emails.csv", SENT_EMAILS_HEADERS)
 events_store = _store("events_log.csv", EVENTS_LOG_HEADERS)
 errors_store = _store("errors_log.csv", ERRORS_LOG_HEADERS)
 saved_views_store = _store("saved_views.csv", SAVED_VIEWS_HEADERS)
+ab_events_store = _store("ab_events.csv", AB_EVENTS_HEADERS)
 linkedin_cache_store = _store("linkedin_cache.csv", LINKEDIN_CACHE_HEADERS)
 website_cache_store = _store("website_cache.csv", WEBSITE_CACHE_HEADERS)
 ai_prompts_store = _store("ai_prompts.csv", AI_PROMPTS_HEADERS)

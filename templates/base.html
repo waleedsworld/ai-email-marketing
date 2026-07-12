@@ -210,6 +210,44 @@
     {% endif %}
     {% endwith %}
 
+    <!-- A/B testing event hook (no dependencies) -->
+    <script>
+        // Fire a conversion/custom event for an experiment. Safe to call anywhere.
+        window.abTrack = function (experiment, variant, event, metadata) {
+            if (!experiment || !variant) return;
+            try {
+                fetch('/ab/track', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    keepalive: true,
+                    body: JSON.stringify({
+                        experiment: experiment,
+                        variant: variant,
+                        event: event || 'conversion',
+                        metadata: metadata || {}
+                    })
+                });
+            } catch (e) { /* telemetry must never break the page */ }
+        };
+
+        // Declarative hook: any clickable element carrying a goal attribute
+        // records a conversion. Accepts either
+        //   data-ab-goal="experiment" data-ab-variant="variant"
+        // or the compact form data-ab-goal="experiment:variant".
+        document.addEventListener('click', function (evt) {
+            var el = evt.target.closest('[data-ab-goal]');
+            if (!el) return;
+            var goal = el.getAttribute('data-ab-goal') || '';
+            var variant = el.getAttribute('data-ab-variant') || '';
+            if (goal.indexOf(':') !== -1 && !variant) {
+                var parts = goal.split(':');
+                goal = parts[0];
+                variant = parts[1];
+            }
+            window.abTrack(goal, variant, el.getAttribute('data-ab-event') || 'conversion');
+        }, true);
+    </script>
+
     {% block scripts %}{% endblock %}
 </body>
 </html>
