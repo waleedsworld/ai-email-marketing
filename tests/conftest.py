@@ -5,6 +5,7 @@ Starts the Flask app in a background thread and provides
 a Selenium WebDriver for each test session.
 """
 
+import importlib.util
 import os
 import sys
 import time
@@ -16,9 +17,16 @@ import pytest
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
 
-from selenium import webdriver
-from selenium.webdriver.chrome.service import Service as ChromeService
-from selenium.webdriver.chrome.options import Options as ChromeOptions
+# Selenium is only required by the browser-driven suites. It is imported
+# lazily inside the fixtures below so that the pure-Python unit tests under
+# tests/unit/ can be collected and run in any environment (including CI
+# without a browser). When Selenium is not installed we skip collecting the
+# e2e / page-object suites entirely rather than crashing the whole session.
+_HAS_SELENIUM = importlib.util.find_spec("selenium") is not None
+
+if not _HAS_SELENIUM:
+    collect_ignore = ["e2e", "page_objects"]
+    collect_ignore_glob = ["test_0*.py"]
 
 BASE_URL = "http://127.0.0.1:5099"
 SCREENSHOTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "screenshots")
@@ -79,6 +87,10 @@ def flask_server():
 @pytest.fixture(scope="session")
 def driver(flask_server):
     """Create a Selenium WebDriver for the test session."""
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service as ChromeService
+    from selenium.webdriver.chrome.options import Options as ChromeOptions
+
     options = ChromeOptions()
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
@@ -111,10 +123,18 @@ def base_url(flask_server):
 
 
 @pytest.fixture(autouse=True)
-def screenshot_on_failure(request, driver):
-    """Take a screenshot if a test fails."""
+def screenshot_on_failure(request):
+    """Take a screenshot if a browser-driven test fails.
+
+    Only tests that actually request the ``driver`` fixture trigger a
+    screenshot; pure unit tests never spin up a browser.
+    """
     yield
-    if request.node.rep_call and request.node.rep_call.failed:
+    if "driver" not in request.fixturenames:
+        return
+    rep_call = getattr(request.node, "rep_call", None)
+    if rep_call and rep_call.failed:
+        driver = request.getfixturevalue("driver")
         os.makedirs(SCREENSHOTS_DIR, exist_ok=True)
         name = request.node.name.replace("/", "_").replace("::", "_")
         path = os.path.join(SCREENSHOTS_DIR, f"FAIL_{name}.png")

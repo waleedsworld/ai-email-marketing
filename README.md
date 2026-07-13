@@ -184,17 +184,28 @@ the app writes to them, so a fresh clone just works.
 
 ## Testing
 
-The `tests/` folder holds a Selenium end-to-end suite covering navigation,
-dashboard, leads, campaigns, templates, drafts, tools, and settings. To run it
-you'll need Chrome plus `selenium` and `pytest` installed:
+There are two layers of tests:
+
+- **Unit tests** (`tests/unit/`) — fast, pure-Python checks for the service
+  layer: the thread-safe `CSVStore`, lead normalization/scoring, template
+  rendering and the MJML fallback compiler, email send (mocked), and content
+  blocks. They need no browser and no network.
+- **End-to-end tests** (`tests/e2e/`, `tests/test_0*.py`) — a Selenium suite
+  covering navigation, dashboard, leads, campaigns, templates, drafts, tools,
+  and settings, driven through page objects.
+
+Install the dev dependencies and run everything with pytest:
 
 ```bash
-pip install pytest selenium
-pytest tests/
+pip install -r requirements-dev.txt
+pytest tests/unit          # fast unit suite, runs anywhere
+pytest tests/              # everything (e2e needs Chrome + selenium)
 ```
 
-The suite boots the app on its own test port and its own throwaway data
-directory, so it never touches your real CSVs.
+If `selenium` isn't installed the browser suites are skipped automatically, so
+`pytest tests/` still runs the unit suite cleanly in a headless CI. The e2e
+suite boots the app on its own test port and its own throwaway data directory,
+so it never touches your real CSVs.
 
 ## A/B testing
 
