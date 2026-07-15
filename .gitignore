@@ -37,6 +37,10 @@ tests/screenshots/
 # ...but keep the README screenshots
 !docs/media/*.png
 
+# ...and keep the demo assets
+!assets/
+!assets/*.png
+
 
 # macOS AppleDouble
 ._*

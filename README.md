@@ -19,9 +19,6 @@ files so there's nothing to install beyond Python itself.
 
 ![Demo](assets/demo.gif)
 
-> The GIF above is a placeholder — drop a real screen recording at `assets/demo.gif`
-> to bring the walkthrough to life. Static screenshots live below.
-
 ![Dashboard](docs/media/dashboard.png)
 
 ---
@@ -66,6 +63,10 @@ files so there's nothing to install beyond Python itself.
   so you can triage your outbox from the couch.
 
 ## Screenshots
+
+A quick walkthrough of the dashboard, leads, campaigns, and drafts views:
+
+![Product walkthrough](assets/demo.gif)
 
 | Leads | Campaigns |
 | --- | --- |

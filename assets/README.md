@@ -1,8 +1,13 @@
-# assets/
+# Demo assets
 
-README media lives here.
+Marketing/demo captures of the running app, taken against a locally seeded
+dataset (a single "Northwind Analytics" workspace with sample leads, campaigns,
+drafts, and sent history).
 
-- **`demo.gif`** — the walkthrough animation shown at the top of the project
-  README. The committed file is a tiny placeholder so the link never renders as a
-  broken image. Replace it with a real screen recording (record the dashboard →
-  lead enrichment → draft → send loop, export to GIF, and keep the same filename).
+| File | What it shows |
+| --- | --- |
+| `dashboard.png` | The control-center dashboard — stat tiles, smart suggestions, recent activity, and quick actions. |
+| `demo.gif` | A short walkthrough looping through the Dashboard, Leads, Campaigns, and Drafts views. |
+
+These are static captures for documentation only; no real recipient data is
+included.
