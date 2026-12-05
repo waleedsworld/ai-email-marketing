@@ -1,0 +1,34 @@
+protocol: "1.1"
+kind: repo
+name: ai-email-marketing
+summary: AI outbound email studio (leads, AI enrichment, drafts, approvals, campaigns, outbox). Runs with real keys or local stateful mocks.
+repo:
+  url: "https://github.com/waleedsworld/ai-email-marketing"
+  default_branch: main
+run:
+  setup: "python3 -m pip install -r requirements.txt"
+  start: "PORT=${PORT} FLASK_DEBUG=false python3 app.py"
+  port: 5005
+  health_url: "http://127.0.0.1:${PORT}/"
+services:
+  - name: brevo
+    provider: brevo
+    key: BREVO_API_KEY
+    hosts: [api.brevo.com]
+    base_url_env: BREVO_API_BASE
+    modes: [real, mock]
+  - name: apify
+    provider: apify
+    key: APIFY_API_KEY
+    hosts: [api.apify.com]
+    base_url_env: APIFY_BASE_URL
+    modes: [real, mock]
+  - name: claude
+    provider: anthropic
+    key: KIRO_API_KEY
+    hosts: [api.kiro.cheap]
+    base_url_env: KIRO_BASE_URL
+    modes: [real, mock]
+skills: skills/
+rules: rules.yaml
+private_part: false

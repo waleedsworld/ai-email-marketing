@@ -108,8 +108,8 @@ python3 --version   # should print 3.10.x or higher
 **1. Clone the repo**
 
 ```bash
-git clone https://github.com/waleedsworld/moveFiles.git
-cd moveFiles
+git clone https://github.com/waleedsworld/ai-email-marketing.git
+cd ai-email-marketing
 ```
 
 **2. Create a virtual environment** (keeps dependencies tidy and out of your system Python)
@@ -318,6 +318,23 @@ Everything is stored in `data/ab_events.csv` through the same `CSVStore`.
 ## Live demo
 
 Live demo — deploying soon.
+
+## Run it as a pack
+
+This repo carries a [LogicPacks](https://logicpacks.io) repo pack: `.logicpacks/` (Pack Protocol 1.1 manifest, rules and a
+Super Skill) plus an `AGENTS.md` block, so any coding agent can run it and change it safely. No account needed.
+
+```sh
+uvx logicpacks@latest add github.com/waleedsworld/ai-email-marketing --clone
+cd ai-email-marketing
+./lp-mock.sh &        # local stateful mock for Brevo, Apify and Claude
+./lp-run.sh python3 app.py   # http://127.0.0.1:5005/
+```
+
+Keys (all optional): `BREVO_API_KEY`, `APIFY_API_KEY`, `KIRO_API_KEY`. Base URLs can be pointed elsewhere with
+`BREVO_API_BASE`, `APIFY_BASE_URL` and `KIRO_BASE_URL`.
+
+Or open [logicpacks.io/waleedsworld/ai-email-marketing](https://logicpacks.io/waleedsworld/ai-email-marketing) to see it as a pack.
 
 ## License
 

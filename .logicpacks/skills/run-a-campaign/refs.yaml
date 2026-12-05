@@ -1,0 +1,13 @@
+code:
+  - id: send
+    path: services/email_service.py
+    symbol: send_email
+    lines: [38, 97]
+    sha256: 3e8104711d6491bb13fd6f6afecf5a925050f90ac526aa34c8aab3959fe5b761
+    role: sends
+  - id: compose
+    path: services/ai_service.py
+    symbol: compose_email_for_lead
+    lines: [193, 214]
+    sha256: 5410e67cd4d7c69c95fcf174de9b2add7d4ec4c89888addbfe32a1b640e0fda8
+    role: drafts

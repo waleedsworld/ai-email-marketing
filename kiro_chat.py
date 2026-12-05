@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 KIRO_API_KEY = os.getenv("KIRO_API_KEY")
-KIRO_BASE_URL = "https://api.kiro.cheap/v1"
+KIRO_BASE_URL = os.getenv("KIRO_BASE_URL", "https://api.kiro.cheap/v1")
 DEFAULT_MODEL = "claude-sonnet-4-20250514"
 DEFAULT_MAX_TOKENS = 8192
 

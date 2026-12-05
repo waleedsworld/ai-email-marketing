@@ -28,7 +28,7 @@ if not APIFY_API_KEY:
 
 # Actor ID for "LinkedIn Profile Scraper"
 ACTOR_ID = "crawlkit~best-linkedin-profile-scraper"
-APIFY_BASE_URL = "https://api.apify.com/v2"
+APIFY_BASE_URL = os.getenv("APIFY_BASE_URL", "https://api.apify.com/v2")
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -381,7 +381,7 @@ def index():
         "example_curl": (
             'curl -X POST http://localhost:5051/scrape '
             '-H "Content-Type: application/json" '
-            '-d \'{"url":"https://www.linkedin.com/in/williamhgates",'
+            '-d \'{"url":"https://www.linkedin.com/in/jane-doe",'
             '"use_cache":true,"maximum_cache_age":2592000}\''
         ),
     })
@@ -576,7 +576,7 @@ if __name__ == "__main__":
     print('''   curl -s -X POST http://localhost:5051/scrape \\
      -H "Content-Type: application/json" \\
      -d '{
-       "url": "https://www.linkedin.com/in/williamhgates",
+       "url": "https://www.linkedin.com/in/jane-doe",
        "use_cache": true,
        "maximum_cache_age": 2592000
      }' | python3 -m json.tool''')
@@ -585,7 +585,7 @@ if __name__ == "__main__":
     print('''   curl -s -X POST http://localhost:5051/scrape \\
      -H "Content-Type: application/json" \\
      -d '{
-       "url": "https://www.linkedin.com/in/williamhgates",
+       "url": "https://www.linkedin.com/in/jane-doe",
        "use_cache": false
      }' | python3 -m json.tool''')
     print()
@@ -593,7 +593,7 @@ if __name__ == "__main__":
     print('''   curl -s -X POST "http://localhost:5051/scrape/save-json?path=gates_profile.json" \\
      -H "Content-Type: application/json" \\
      -d '{
-       "url": "https://www.linkedin.com/in/williamhgates",
+       "url": "https://www.linkedin.com/in/jane-doe",
        "use_cache": true
      }' | python3 -m json.tool''')
     print()
@@ -601,7 +601,7 @@ if __name__ == "__main__":
     print('''   curl -s -X POST http://localhost:5051/scrape/csv \\
      -H "Content-Type: application/json" \\
      -d '{
-       "url": "https://www.linkedin.com/in/williamhgates",
+       "url": "https://www.linkedin.com/in/jane-doe",
        "use_cache": true
      }' -o profile.csv''')
     print()
@@ -609,7 +609,7 @@ if __name__ == "__main__":
     print('''   curl -s -X POST http://localhost:5051/scrape/async \\
      -H "Content-Type: application/json" \\
      -d '{
-       "url": "https://www.linkedin.com/in/williamhgates",
+       "url": "https://www.linkedin.com/in/jane-doe",
        "use_cache": true,
        "maximum_cache_age": 2592000
      }' | python3 -m json.tool''')

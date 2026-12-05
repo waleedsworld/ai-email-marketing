@@ -44,3 +44,9 @@ tests/screenshots/
 
 # macOS AppleDouble
 ._*
+# logicpacks:start
+.logicpacks/private/
+.logicpacks/.state/
+.lp-mock/
+.env.lp
+# logicpacks:end

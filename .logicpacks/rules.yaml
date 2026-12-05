@@ -1,0 +1,23 @@
+version: 1
+protected:
+  - paths: ["data/**"]
+    level: maintainer-review
+    why: Seed and runtime CSV data. Only made-up demo people may be committed.
+  - paths: ["services/email_service.py"]
+    level: maintainer-review
+    why: This file sends real email when a real Brevo key is present.
+forbidden:
+  - name: no-hardcoded-keys
+    regex: "(xkeysib-|apify_api_)[A-Za-z0-9-]{16,}"
+    level: failure
+    why: Keys come from the environment only.
+  - name: new-dependency
+    pattern: new dependency
+    level: needs-approval
+required_checks:
+  - name: unit
+    run: "python3 -m pytest -q -m unit"
+limits: {max_files_changed: 40, max_lines: 2000}
+agents:
+  must_read: [run-a-campaign]
+  ask_before: [sending to real addresses, importing real lead lists]

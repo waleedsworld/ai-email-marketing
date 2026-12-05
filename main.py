@@ -31,7 +31,7 @@ if not APIFY_API_KEY:
 
 # Actor: peakydev/leads-scraper-ppe  (ID: T1XDXWc1L92AfIJtd)
 ACTOR_ID = "peakydev~leads-scraper-ppe"
-APIFY_BASE_URL = "https://api.apify.com/v2"
+APIFY_BASE_URL = os.getenv("APIFY_BASE_URL", "https://api.apify.com/v2")
 
 
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
