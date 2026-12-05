@@ -17,7 +17,7 @@ You bring the prospects; it brings the enrichment, the copywriting, and the pape
 trail. Built with Flask, htmx, Alpine.js and Tailwind, and backed by plain CSV
 files so there's nothing to install beyond Python itself.
 
-![Demo](assets/demo.gif)
+![AI email marketing studio: dashboard, campaigns, templates and AI chat](docs/media/tour.gif)
 
 ![Dashboard](docs/media/dashboard.png)
 
